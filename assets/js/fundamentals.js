@@ -8,7 +8,7 @@
 
 (function () {
   'use strict';
-  const { $, shuffle, sample, distanceKm, normalize, createMap, logLine, esc } = window.OCACC;
+  const { $, shuffle, sample, distanceKm, normalize, createMap, logLine, esc, findUnit } = window.OCACC;
   const GEO = window.OCACC_GEO || [];
   const S = window.OCACC_SAMPLE;
 
@@ -26,7 +26,9 @@
     if (!S.powerlineCommands.includes(cmd)) {
       return { ok: false, message: `Unknown command “${esc(cmd)}”. Known: ${S.powerlineCommands.join(', ')}.` };
     }
-    const unit = units.find((u) => u.id.toUpperCase() === unitId);
+    // Unit by number alone: "ENR 4127" finds ATU-4127 (findUnit strips
+    // the PTU/ATU prefix). Full ids still work too.
+    const unit = findUnit(units, unitId);
     if (!unit) return { ok: false, message: `Unit ${esc(unitId)} is not in this training set.` };
 
     // Lifecycle commands move the unit; everything else is logged.
@@ -78,6 +80,12 @@
       renderUnits();
       input.value = '';
       input.focus();
+    });
+    // F12 focuses the PowerLine (single input on this page).
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'F12') return;
+      e.preventDefault();
+      $('f-pl-input').focus();
     });
     $('f-reset').onclick = () => {
       units = JSON.parse(JSON.stringify(S.cad.incident.units));

@@ -92,6 +92,15 @@
     }[c]));
   }
 
+  /** Find a unit by the number alone ("4115"), the full id ("PTU-4115",
+   *  "ATU4115") or the type + number ("PTU 4115"). PowerLine users only
+   *  ever have to type the numbers. Returns the unit or undefined. */
+  function findUnit(units, token) {
+    const digits = String(token || '').replace(/\D/g, '');
+    if (!digits) return undefined;
+    return units.find((u) => String(u.id).replace(/\D/g, '') === digits);
+  }
+
   // Expose the helpers under one namespace so page scripts stay readable.
-  window.OCACC = { $, shuffle, sample, distanceKm, normalize, pointInPolygon, createMap, logLine, esc };
+  window.OCACC = { $, shuffle, sample, distanceKm, normalize, pointInPolygon, createMap, logLine, esc, findUnit };
 })();

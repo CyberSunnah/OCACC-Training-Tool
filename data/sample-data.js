@@ -42,14 +42,16 @@ window.OCACC_SAMPLE = {
   },
 
   // Simulated CAD datasets — each area has its own units and incidents.
+  // Units are PTU (BLS) or ATU (ALS); PowerLine accepts just the numbers,
+  // e.g. "ENR 4115" for PTU-4115.
   cad: {
     incident: {
       label: 'Incident',
       units: [
-        { id: '4110', status: 'AVA', location: 'Ottawa HQ', crew: '2' },
-        { id: '4127', status: 'AVA', location: 'Ottawa HQ', crew: '2' },
-        { id: '4145', status: 'NTF', location: 'Bank St & Somerset St W', crew: '2', incident: '540' },
-        { id: '4243', status: 'ENR', location: 'Carling Ave & Parkdale Ave', crew: '2', incident: '540' }
+        { id: 'PTU-4110', status: 'AVA', location: 'Ottawa HQ', crew: '2' },
+        { id: 'ATU-4127', status: 'AVA', location: 'Ottawa HQ', crew: '2' },
+        { id: 'PTU-4145', status: 'NTF', location: 'Bank St & Somerset St W', crew: '2', incident: '540' },
+        { id: 'ATU-4243', status: 'ENR', location: 'Carling Ave & Parkdale Ave', crew: '2', incident: '540' }
       ],
       incidents: [
         { id: '540', address: '164 Glamorgan Dr', code: '19004 Heart Problem', priority: 'OTB', plan: 'CU-2C(FD)-5/20', status: 'Pending' },
@@ -60,8 +62,8 @@ window.OCACC_SAMPLE = {
     regional: {
       label: 'Regional (SDG & Prescott-Russell)',
       units: [
-        { id: '4172', status: 'AVA', location: 'SDCOR', crew: '2' },
-        { id: '4178', status: 'AVA', location: 'PRROC', crew: '2' }
+        { id: 'PTU-4172', status: 'AVA', location: 'SDCOR', crew: '2' },
+        { id: 'ATU-4178', status: 'AVA', location: 'PRROC', crew: '2' }
       ],
       incidents: [
         { id: '601', address: 'County Rd 17 & Laurier St, Rockland', code: 'Breathing difficulty', priority: 'OTB', plan: '—', status: 'Pending' },
@@ -72,9 +74,9 @@ window.OCACC_SAMPLE = {
     alpha: {
       label: 'Alpha (Ottawa wards)',
       units: [
-        { id: 'A-4115', status: 'AVA', location: 'Kanata — Terry Fox Dr & Hazeldean Rd', crew: '2' },
-        { id: 'A-4120', status: 'AVA', location: 'Barrhaven — Strandherd Dr & Greenbank Rd', crew: '2' },
-        { id: 'A-4125', status: 'AVA', location: 'Orléans — Innes Rd & Place d’Orléans Dr', crew: '2' }
+        { id: 'PTU-4115', status: 'AVA', location: 'Kanata — Terry Fox Dr & Hazeldean Rd', crew: '2' },
+        { id: 'ATU-4120', status: 'AVA', location: 'Barrhaven — Strandherd Dr & Greenbank Rd', crew: '2' },
+        { id: 'PTU-4125', status: 'AVA', location: 'Orléans — Innes Rd & Place d’Orléans Dr', crew: '2' }
       ],
       incidents: [
         { id: '701', address: 'Terry Fox Dr & Hazeldean Rd, Kanata', code: 'Motor vehicle collision', priority: 'OTB', plan: '—', status: 'Pending' },

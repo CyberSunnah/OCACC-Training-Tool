@@ -6,7 +6,7 @@
 
 (function () {
   'use strict';
-  const { $, shuffle, distanceKm, normalize, createMap, logLine, esc } = window.OCACC;
+  const { $, shuffle, distanceKm, normalize, createMap, logLine, esc, findUnit } = window.OCACC;
   const S = window.OCACC_SAMPLE;
   const GEO = window.OCACC_GEO || [];
 
@@ -70,7 +70,7 @@
         // Unit position: its location text if it names a geo place,
         // else Ottawa centre — then spread outwards from that centre.
         // Units and incidents share the same place centres (e.g. Kanata
-        // for both A-4115 and #701), so without this offset they stack
+        // for both PTU-4115 and #701), so without this offset they stack
         // exactly on top of each other and the unit label is hidden
         // behind the incident circle. Golden-angle spread (~1 km)
         // keeps every unit readable and near its real place.
@@ -101,7 +101,9 @@
       const cmd = parts[0].toUpperCase();
       const unitId = (parts[1] || '').toUpperCase();
       const incidentId = parts[2] || null;
-      const unit = units.find((u) => u.id.toUpperCase() === unitId);
+      // Unit by number alone: "ENR 4115" finds PTU-4115 (findUnit
+      // strips the PTU/ATU prefix). Full ids still work too.
+      const unit = findUnit(units, unitId);
       let ok = true, msg = '';
       if (!S.powerlineCommands.includes(cmd)) {
         ok = false; msg = `Unknown command “${esc(cmd)}”. Known: ${S.powerlineCommands.join(', ')}.`;
@@ -189,6 +191,17 @@
         handlePowerline($(`cad-pl${n}-input`), $(`cad-pl${n}-feedback`));
         $(`cad-pl${n}-input`).focus();
       });
+    });
+
+    // F12 focuses the PowerLines: first press focuses PL1, each further
+    // press moves to the next one (PL1 → PL2 → PL3 → PL1 …). Prevents
+    // the browser's default F12 (dev tools) while on a CAD page.
+    const plInputs = ['1', '2', '3'].map((n) => $(`cad-pl${n}-input`));
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'F12') return;
+      e.preventDefault();
+      const idx = plInputs.indexOf(document.activeElement);
+      plInputs[idx === -1 ? 0 : (idx + 1) % plInputs.length].focus();
     });
 
     // ---------- map: fitted to THIS area's own bounds ----------
