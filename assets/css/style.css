@@ -140,6 +140,18 @@ th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-
   background: #b3261e; color: #fff; border-radius: 50%;
   width: 30px; height: 30px; font-size: 11px; font-weight: 700;
 }
+/* Priority chips — highest to lowest: Purple, Red, Orange, Yellow, Green. */
+.pri {
+  display: inline-block; padding: 1px 7px; border-radius: 999px;
+  font-size: 0.78rem; font-weight: 700; line-height: 1.5; margin-right: 4px;
+}
+.pri-purple { background: #7b2fbe; color: #fff; }
+.pri-red { background: #b3261e; color: #fff; }
+.pri-orange { background: #d35400; color: #fff; }
+.pri-yellow { background: #f1c40f; color: #111; }
+.pri-green { background: #1e8449; color: #fff; }
+.pri-legend { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0 0; }
+.pri-legend .pri { margin-right: 0; }
 .log {
   background: var(--navy); color: #cfe3ef; font-family: ui-monospace, Consolas, monospace;
   font-size: 0.82rem; border-radius: 6px; padding: 10px; height: 160px;

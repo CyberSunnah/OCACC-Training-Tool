@@ -18,6 +18,21 @@
     return hit ? [hit.lat, hit.lng] : [45.42, -75.69];
   }
 
+  // Priority scale, highest to lowest. Legacy values from the other
+  // CADs map onto it (OTB ≈ Orange, Low Acuity ≈ Green) so sorting
+  // and colours work everywhere; Alpha uses the colour names directly.
+  const PRIORITY = {};
+  (window.OCACC_SAMPLE.priorities || []).forEach((p) => { PRIORITY[p.name] = p; });
+  function priorityOf(incident) {
+    return PRIORITY[incident.priority] ||
+      (incident.priority === 'OTB' ? PRIORITY.Orange : PRIORITY.Green) || { name: incident.priority, rank: 4, colour: '#1e8449', text: '#fff' };
+  }
+  function priChip(incident) {
+    const p = priorityOf(incident);
+    return `<span class="pri" style="background:${p.colour};color:${p.text}">${esc(p.name)}</span>`;
+  }
+  function byPriority(a, b) { return priorityOf(a).rank - priorityOf(b).rank; }
+
   function initCad() {
     const key = document.body.dataset.cad;
     const def = S.cad[key];
@@ -35,20 +50,21 @@
       $('cad-units').innerHTML = units.map((u) =>
         `<tr><td><strong>${esc(u.id)}</strong></td><td>${esc(u.status)}</td>` +
         `<td>${esc(u.incident || '—')}</td><td>${esc(u.location)}</td><td>${esc(u.crew)}</td></tr>`).join('');
-      // Pending + Low Acuity panes
-      const pending = incidents.filter((i) => i.status === 'Pending');
-      const low = pending.filter((i) => i.priority === 'Low Acuity');
-      const high = pending.filter((i) => i.priority !== 'Low Acuity');
+      // Pending + Low Acuity panes, sorted highest priority first.
+      // High = Purple/Red/Orange, Low = Yellow/Green.
+      const pending = incidents.filter((i) => i.status === 'Pending').sort(byPriority);
+      const low = pending.filter((i) => priorityOf(i).rank >= 3);
+      const high = pending.filter((i) => priorityOf(i).rank < 3);
       $('cad-pending').innerHTML = high.map((i) =>
-        `<li><strong>#${esc(i.id)}</strong> — ${esc(i.address)} · ${esc(i.code)}</li>`).join('') || '<li>None pending.</li>';
+        `<li>${priChip(i)} <strong>#${esc(i.id)}</strong> — ${esc(i.address)} · ${esc(i.code)}</li>`).join('') || '<li>None pending.</li>';
       $('cad-low').innerHTML = low.map((i) =>
-        `<li><strong>#${esc(i.id)}</strong> — ${esc(i.address)} · ${esc(i.code)}</li>`).join('') || '<li>None.</li>';
+        `<li>${priChip(i)} <strong>#${esc(i.id)}</strong> — ${esc(i.address)} · ${esc(i.code)}</li>`).join('') || '<li>None.</li>';
       // Assigned tab = incidents with a unit attached; SCAD = full list.
       const assigned = incidents.filter((i) => units.some((u) => u.incident === i.id));
       $('tab-assigned').innerHTML = assigned.map((i) =>
-        `<li><strong>#${esc(i.id)}</strong> — ${esc(i.address)} · units: ${units.filter((u) => u.incident === i.id).map((u) => esc(u.id)).join(', ')}</li>`).join('') || '<li>No units assigned yet — use NTF &lt;unit&gt; &lt;incident&gt; in a PowerLine.</li>';
-      $('tab-scad').innerHTML = incidents.map((i) =>
-        `<li><strong>#${esc(i.id)}</strong> — ${esc(i.address)} · ${esc(i.code)} · ${esc(i.status)}</li>`).join('');
+        `<li>${priChip(i)} <strong>#${esc(i.id)}</strong> — ${esc(i.address)} · units: ${units.filter((u) => u.incident === i.id).map((u) => esc(u.id)).join(', ')}</li>`).join('') || '<li>No units assigned yet — use NTF &lt;unit&gt; &lt;incident&gt; in a PowerLine.</li>';
+      $('tab-scad').innerHTML = incidents.slice().sort(byPriority).map((i) =>
+        `<li>${priChip(i)} <strong>#${esc(i.id)}</strong> — ${esc(i.address)} · ${esc(i.code)} · ${esc(i.status)}</li>`).join('');
       // Status bar, computed from live state so it always matches the panes.
       const active = units.filter((u) => u.status !== 'AVA').length;
       $('cad-status').textContent =
@@ -86,10 +102,12 @@
       incidentMarkers = incidents.filter((i) => i.status === 'Pending').map((i) => {
         // Incidents stay exactly on their place centre; units are the
         // ones offset, so the red circle never covers a unit label.
+        // Marker colour = priority colour, so the map reads highest-first.
         const pos = incidentLatLng(i);
+        const p = priorityOf(i);
         return L.marker(pos, {
-          icon: L.divIcon({ className: '', html: `<div class="map-incident">#${esc(i.id)}</div>` })
-        }).addTo(map).bindPopup(`<strong>#${esc(i.id)}</strong><br>${esc(i.address)}<br>${esc(i.code)}`);
+          icon: L.divIcon({ className: '', html: `<div class="map-incident" style="background:${p.colour};color:${p.text}">#${esc(i.id)}</div>` })
+        }).addTo(map).bindPopup(`<strong>#${esc(i.id)}</strong> · ${esc(p.name)}<br>${esc(i.address)}<br>${esc(i.code)}`);
       });
     }
 
@@ -111,15 +129,33 @@
         ok = false; msg = `Unit ${esc(unitId)} is not in this ${def.label} training set.`;
       } else if (['ENR', 'NTF', 'ARR', 'DPT', 'STG', 'PTC', 'ARD'].includes(cmd)) {
         const from = unit.status;
+        const prevIncident = unit.incident || null;
         unit.status = cmd;
         if (incidentId) {
           const inc = incidents.find((i) => i.id === incidentId);
           if (!inc) { ok = false; msg = `Incident ${esc(incidentId)} is not in this ${def.label} training set.`; unit.status = from; }
-          else { unit.incident = incidentId; inc.status = 'Assigned'; }
+          else {
+            unit.incident = incidentId; inc.status = 'Assigned';
+            // Reassignment: if the unit left another incident and no
+            // unit is on it any more, it goes back to Pending so the
+            // dispatcher can cover it later — pulling a unit off a
+            // Green to send it to a Purple is the whole point.
+            if (prevIncident && prevIncident !== incidentId &&
+                !units.some((u) => u !== unit && u.incident === prevIncident)) {
+              const prev = incidents.find((i) => i.id === prevIncident);
+              if (prev) prev.status = 'Pending';
+            }
+          }
         }
-        if (ok) msg = `${unit.id}: ${from} → ${unit.status}${incidentId ? ` (incident ${incidentId})` : ''}`;
+        if (ok) msg = `${unit.id}: ${from} → ${unit.status}${incidentId ? ` (incident ${incidentId})` : ''}` +
+          (prevIncident && incidentId && prevIncident !== incidentId ? ` — reassigned from #${prevIncident}` : '');
       } else if (cmd === 'TOC') {
+        const prevIncident = unit.incident || null;
         unit.status = 'AVA'; delete unit.incident; msg = `${unit.id}: returned to AVA.`;
+        if (prevIncident && !units.some((u) => u.incident === prevIncident)) {
+          const prev = incidents.find((i) => i.id === prevIncident);
+          if (prev) prev.status = 'Pending';
+        }
       } else {
         msg = `${cmd} ${unit.id} — logged.`;
       }
@@ -153,6 +189,35 @@
         renderAll();
       });
     });
+
+    // ---------- random incidents (Alpha only — button exists there) ----------
+    // 6 new incidents at random Ottawa places, random complaints, random
+    // priorities — always at least one Purple and one Red, so the
+    // dispatcher has to triage and reassign from highest to lowest.
+    const randomBtn = $('cad-random');
+    if (randomBtn) {
+      randomBtn.onclick = () => {
+        const bounds = S.mapViews.ottawa;
+        const places = shuffle(GEO.filter((e) =>
+          (e.category === 'neighborhoods' || e.category === 'landmarks') &&
+          e.lat >= bounds[0][0] && e.lat <= bounds[1][0] &&
+          e.lng >= bounds[0][1] && e.lng <= bounds[1][1])).slice(0, 6);
+        const pris = shuffle(['Purple', 'Red', ...shuffle(S.priorities.map((p) => p.name)).slice(0, 4)]);
+        const codes = shuffle(S.randomComplaints).slice(0, 6);
+        let maxId = Math.max(0, ...incidents.map((i) => parseInt(i.id, 10) || 0));
+        const made = places.map((place, idx) => {
+          const id = String(++maxId);
+          const inc = { id, address: `${place.intersection}, ${place.name}`, code: codes[idx], priority: pris[idx], plan: '—', status: 'Pending' };
+          incidents.push(inc);
+          return inc;
+        });
+        notifications += made.length;
+        const top = made.slice().sort(byPriority)[0];
+        logLine($('cad-log'), `Random incidents created: ${made.map((i) => `#${i.id} ${i.priority}`).join(', ')}. Highest: #${top.id} (${top.priority}) — ${top.address}.`);
+        $('cad-scenario-note').textContent = `${made.length} random incidents created. Highest: #${top.id} (${top.priority}).`;
+        renderAll();
+      };
+    }
 
     // ---------- PPS audio: disabled until an audio file is added ----------
     $('cad-reset').onclick = () => {

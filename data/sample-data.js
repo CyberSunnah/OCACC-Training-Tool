@@ -41,9 +41,25 @@ window.OCACC_SAMPLE = {
     alpha: [[45.20, -76.05], [45.55, -75.30]]
   },
 
-  // Simulated CAD datasets — each area has its own units and incidents.
-  // Units are PTU (BLS) or ATU (ALS); PowerLine accepts just the numbers,
-  // e.g. "ENR 4115" for PTU-4115.
+  // Priorities, highest to lowest: Purple > Red > Orange > Yellow > Green.
+  // Used by the Alpha simulated CAD: random incidents get a random
+  // priority, pending lists sort highest-first, map markers are coloured
+  // by priority, so the dispatcher triages and reassigns by priority.
+  priorities: [
+    { name: 'Purple', rank: 0, colour: '#7b2fbe', text: '#fff' },
+    { name: 'Red', rank: 1, colour: '#b3261e', text: '#fff' },
+    { name: 'Orange', rank: 2, colour: '#d35400', text: '#fff' },
+    { name: 'Yellow', rank: 3, colour: '#f1c40f', text: '#111' },
+    { name: 'Green', rank: 4, colour: '#1e8449', text: '#fff' }
+  ],
+
+  // Complaints for random Alpha incidents (plain language, training data).
+  randomComplaints: [
+    'Chest pain', 'Breathing difficulty', 'Motor vehicle collision',
+    'Unconscious', 'Seizure', 'Fall', 'Abdominal pain', 'Sick person',
+    'Overdose', 'Stroke symptoms', 'Back pain', 'Laceration',
+    'Diabetic problem', 'Allergic reaction', 'Head injury'
+  ],
   cad: {
     incident: {
       label: 'Incident',
@@ -79,9 +95,9 @@ window.OCACC_SAMPLE = {
         { id: 'PTU-4125', status: 'AVA', location: 'Orléans — Innes Rd & Place d’Orléans Dr', crew: '2' }
       ],
       incidents: [
-        { id: '701', address: 'Terry Fox Dr & Hazeldean Rd, Kanata', code: 'Motor vehicle collision', priority: 'OTB', plan: '—', status: 'Pending' },
-        { id: '702', address: 'Strandherd Dr & Greenbank Rd, Barrhaven', code: 'Sick person', priority: 'Low Acuity', plan: '—', status: 'Pending' },
-        { id: '703', address: 'Innes Rd & Place d’Orléans Dr, Orléans', code: 'Chest pain', priority: 'OTB', plan: '—', status: 'Pending' }
+        { id: '701', address: 'Terry Fox Dr & Hazeldean Rd, Kanata', code: 'Motor vehicle collision', priority: 'Red', plan: '—', status: 'Pending' },
+        { id: '702', address: 'Strandherd Dr & Greenbank Rd, Barrhaven', code: 'Sick person', priority: 'Green', plan: '—', status: 'Pending' },
+        { id: '703', address: 'Innes Rd & Place d’Orléans Dr, Orléans', code: 'Chest pain', priority: 'Orange', plan: '—', status: 'Pending' }
       ]
     }
   },

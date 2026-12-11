@@ -54,8 +54,10 @@
           <button type="button" data-scenario="1">Scenario 1</button>
           <button type="button" data-scenario="2">Scenario 2</button>
           <button type="button" data-scenario="3">Scenario 3</button>
+          <button type="button" id="cad-random">Random incidents</button>
         </div>
         <p id="cad-scenario-note" aria-live="polite"></p>
+        <p class="pri-legend" aria-label="Priority order, highest to lowest"><span class="pri pri-purple">Purple</span><span class="pri pri-red">Red</span><span class="pri pri-orange">Orange</span><span class="pri pri-yellow">Yellow</span><span class="pri pri-green">Green</span></p>
         <h3>PPS audio</h3>
         <button type="button" id="cad-pps" class="secondary" disabled>PPS audio</button>
         <button type="button" id="cad-reset" class="secondary">Reset CAD</button>
@@ -94,7 +96,7 @@
             <label for="cad-ctk-complaint">Chief complaint *</label>
             <input type="text" id="cad-ctk-complaint" required placeholder="e.g. chest pain">
             <label for="cad-ctk-priority">Priority</label>
-            <select id="cad-ctk-priority"><option>OTB</option><option>Low Acuity</option><option>Urgent</option></select>
+            <select id="cad-ctk-priority"><option>Purple</option><option>Red</option><option>Orange</option><option>Yellow</option><option>Green</option></select>
             <button type="submit">Create incident</button>
           </form>
           <p id="cad-ctk-feedback" aria-live="polite"></p>
