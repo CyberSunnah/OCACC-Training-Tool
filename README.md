@@ -97,15 +97,20 @@ No secrets, no backend, no build command — the site is static files.
 (ALS) units at their bases (BSE), then calls drop at random intervals,
 priorities, and places.
 
-- **Layout:** full-map HUD — the map fills the whole area and every
-  panel floats on top of it: Controls, PowerLine (top centre), Units,
-  Pending, Assigned, Coverage, Log. Drag any panel by its header to
-  move it; drag its bottom-right corner to resize it; the – button in
-  a panel's header collapses it to just the bar (handy for the Log).
-  Position, size and collapsed state are remembered. Panels use the
-  colleague-style look: dark navy headers, slate unit rows, bright
-  green pending rows, assigned rows coloured by priority. Narrow
-  screens stack the panels under a 45vh map instead.
+- **Layout:** queues up top — a top bar holds the difficulty, Start /
+  Stop / Reset / Reset layout and a Log toggle on the right; below it
+  three PowerLines in a row (F12 focuses PL1, then cycles PL1 → PL2 →
+  PL3, each keeping its own last 10 commands); then Units, Pending,
+  Assigned and Coverage in a row across the top, and the map filling
+  the rest of the screen, with a thin status bar at the bottom. The
+  Log floats over the map, opened from the top bar; drag it by its
+  header, resize it from its bottom-right corner, collapse it with –
+  or close it with ×. Its position, size, collapsed and open state
+  are remembered. Right-click a call in Pending or Assigned and pick
+  Map to zoom the map to that call. Queues use the colleague-style
+  look: dark navy headers, slate unit rows, bright green pending rows,
+  assigned rows coloured by priority. Narrow screens stack the queues
+  under a 45vh map instead.
 - **Difficulties:** Easy — 8 calls, 45–75s between calls, 6–8 units.
   Medium — 10 calls, 25–45s, 5–6 units. Hard — 12 calls, 10–25s, 4–5
   units, sometimes back to back.
