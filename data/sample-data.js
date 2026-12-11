@@ -42,15 +42,19 @@ window.OCACC_SAMPLE = {
   },
 
   // Priorities, highest to lowest: Purple > Red > Orange > Yellow > Green.
-  // Used by the Alpha simulated CAD: random incidents get a random
-  // priority, pending lists sort highest-first, map markers are coloured
-  // by priority, so the dispatcher triages and reassigns by priority.
+  // MPDS (Medical Priority Dispatch System) colour priorities, in use at
+  // OCACC since April 10, 2024, replacing the old Code 1–4 language.
+  // Descriptors are the Ontario MPDS definitions (ontario.ca, Ambulance
+  // Call Report codes). Used by the Alpha simulated CAD and Dispatch Sim:
+  // random incidents get a random priority, pending lists sort
+  // highest-first, map markers are coloured by priority, so the
+  // dispatcher triages and reassigns by priority.
   priorities: [
-    { name: 'Purple', rank: 0, colour: '#7b2fbe', text: '#fff' },
-    { name: 'Red', rank: 1, colour: '#b3261e', text: '#fff' },
-    { name: 'Orange', rank: 2, colour: '#d35400', text: '#fff' },
-    { name: 'Yellow', rank: 3, colour: '#f1c40f', text: '#111' },
-    { name: 'Green', rank: 4, colour: '#1e8449', text: '#fff' }
+    { name: 'Purple', rank: 0, colour: '#7b2fbe', text: '#fff', desc: 'Emergent and immediate life-threatening conditions.' },
+    { name: 'Red', rank: 1, colour: '#b3261e', text: '#fff', desc: 'Emergent and potentially life-threatening conditions.' },
+    { name: 'Orange', rank: 2, colour: '#d35400', text: '#fff', desc: 'Urgent and potentially serious, immediate threat to life unlikely.' },
+    { name: 'Yellow', rank: 3, colour: '#f1c40f', text: '#111', desc: 'Non-urgent, not serious, immediate threat to life very unlikely.' },
+    { name: 'Green', rank: 4, colour: '#1e8449', text: '#fff', desc: 'Non-urgent, not serious, immediate threat to life very unlikely — may be deferred without being detrimental to patient outcome.' }
   ],
 
   // Complaints for random Alpha incidents (plain language, training data).
@@ -70,9 +74,9 @@ window.OCACC_SAMPLE = {
         { id: 'ATU-4243', status: 'ENR', location: 'Carling Ave & Parkdale Ave', crew: '2', incident: '540' }
       ],
       incidents: [
-        { id: '540', address: '164 Glamorgan Dr', code: '19004 Heart Problem', priority: 'OTB', plan: 'CU-2C(FD)-5/20', status: 'Pending' },
-        { id: '357', address: '2 Paul Metivier', code: '13A01 Diabetic Problem', priority: 'Low Acuity', plan: '—', status: 'Pending' },
-        { id: '541', address: 'Bank St & Somerset St W, Centretown', code: 'Chest pain', priority: 'OTB', plan: '—', status: 'Pending' }
+        { id: '540', address: '164 Glamorgan Dr', code: '19004 Heart Problem', priority: 'Red', plan: 'CU-2C(FD)-5/20', status: 'Pending' },
+        { id: '357', address: '2 Paul Metivier', code: '13A01 Diabetic Problem', priority: 'Green', plan: '—', status: 'Pending' },
+        { id: '541', address: 'Bank St & Somerset St W, Centretown', code: 'Chest pain', priority: 'Orange', plan: '—', status: 'Pending' }
       ]
     },
     regional: {
@@ -82,9 +86,9 @@ window.OCACC_SAMPLE = {
         { id: 'ATU-4178', status: 'AVA', location: 'PRROC', crew: '2' }
       ],
       incidents: [
-        { id: '601', address: 'County Rd 17 & Laurier St, Rockland', code: 'Breathing difficulty', priority: 'OTB', plan: '—', status: 'Pending' },
-        { id: '602', address: 'County Rd 7 & Highway 417, Casselman', code: 'Fall', priority: 'Low Acuity', plan: '—', status: 'Pending' },
-        { id: '603', address: 'Brookdale Ave & Vincent Massey Dr, Cornwall', code: 'Abdominal pain', priority: 'OTB', plan: '—', status: 'Pending' }
+        { id: '601', address: 'County Rd 17 & Laurier St, Rockland', code: 'Breathing difficulty', priority: 'Red', plan: '—', status: 'Pending' },
+        { id: '602', address: 'County Rd 7 & Highway 417, Casselman', code: 'Fall', priority: 'Green', plan: '—', status: 'Pending' },
+        { id: '603', address: 'Brookdale Ave & Vincent Massey Dr, Cornwall', code: 'Abdominal pain', priority: 'Orange', plan: '—', status: 'Pending' }
       ]
     },
     alpha: {

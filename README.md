@@ -22,8 +22,8 @@ data stored only in the browser for the session.
 | `cad/alpha.html` | Multi-pane simulated CAD — Ottawa wards |
 | `dispatch-sim.html` | Dispatch Sim: timed assignment game — random units at posts / mobile to posts, calls drop at random intervals, priorities, and places; coverage per post |
 
-Every simulated CAD page has 3 PowerLines, Units / Pending / Low Acuity
-panes, Assigned / SCAD / CALLTAKER tabs, a Leaflet map, scenario buttons,
+Every simulated CAD page has 3 PowerLines, Units / Pending / Lower
+Priority panes, Assigned / SCAD / CALLTAKER tabs, a Leaflet map, scenario buttons,
 and a status bar computed from live state.
 
 ## Data
@@ -105,18 +105,22 @@ random intervals, priorities, and places.
   (KAN, BAR, ORL, CEN, WST, VAN) — a post is covered while an available
   unit is there or mobile to it. **Clear:** `TOC <unit>`.
 - **Notify targets** (seconds to notify a crew): Purple 60, Red 120,
-  Orange 180, Yellow 240, Green 300. The Code 4 figure is the published
-  Ottawa standard — call answered to crew notified within 120s at the
-  90th percentile, prioritized to the assigner within 45s
-  (Ottawa Paramedic Service / PPAO, public). The other targets are
-  training targets, not policy. No internal dispatch policy documents
-  were found in the workspace — if Ibrahim has them, the targets can be
-  corrected to match. For reference, the published response-time
-  standards (crew notified to on scene, CTAS, 75% target) are: 1: 8 min,
-  2: 10, 3: 15, 4: 20, 5: 25, sudden cardiac arrest 6 min. Ontario
-  dispatch response time is measured from call receipt until a dispatcher
-  advises an ambulance service to send an ambulance; CACCs are expected
-  to dispatch within 2 minutes of receiving an emergency call.
+  Orange 180, Yellow 240, Green 300. These are training targets, not
+  policy. MPDS (Medical Priority Dispatch System) colour priorities have
+  been in use at OCACC since April 10, 2024, replacing the old Code 1–4
+  language: Purple — emergent and immediate life-threatening; Red —
+  emergent and potentially life-threatening; Orange — urgent and
+  potentially serious, immediate threat to life unlikely; Yellow —
+  non-urgent, not serious, immediate threat to life very unlikely;
+  Green — same as Yellow, and may be deferred without being detrimental
+  to patient outcome (Ontario MPDS definitions). No internal dispatch
+  policy documents were found in the workspace — if Ibrahim has them,
+  the targets can be corrected to match. For reference, the published
+  response-time standards (crew notified to on scene, CTAS, 75% target)
+  are: 1: 8 min, 2: 10, 3: 15, 4: 20, 5: 25, sudden cardiac arrest 6 min.
+  Ontario dispatch response time is measured from call receipt until a
+  dispatcher advises an ambulance service to send an ambulance; CACCs
+  are expected to dispatch within 2 minutes of receiving an emergency call.
 - **Score:** on-time vs late vs missed by priority, average notify time,
   average post coverage, level-zero seconds, grade S/A/B/C.
 

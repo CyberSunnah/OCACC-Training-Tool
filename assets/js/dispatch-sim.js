@@ -7,12 +7,15 @@
 // TOC <unit>. Score = how fast each priority was notified vs its target.
 //
 // Targets (seconds to notify a crew): Purple 60, Red 120, Orange 180,
-// Yellow 240, Green 300. The Red/Code 4 figure comes from the published
-// Ottawa standard — call answered to crew notified within 120s at the
-// 90th percentile, prioritized to the assigner within 45s. The other
-// targets are training targets, not policy. Response-time standards
-// (crew notified to on scene, CTAS): 1: 8 min, 2: 10, 3: 15, 4: 20,
-// 5: 25, sudden cardiac arrest 6 min, 75% target.
+// Yellow 240, Green 300. These are training targets, not policy —
+// MPDS (Medical Priority Dispatch System) replaced the old Code 1–4
+// language at OCACC on April 10, 2024, with colour priorities:
+// Purple emergent and immediate life-threatening, Red emergent and
+// potentially life-threatening, Orange urgent and potentially serious,
+// Yellow non-urgent, Green non-urgent and deferrable (Ontario MPDS
+// definitions). Response-time standards (crew notified to on scene,
+// CTAS): 1: 8 min, 2: 10, 3: 15, 4: 20, 5: 25, sudden cardiac arrest
+// 6 min, 75% target.
 
 (function () {
   'use strict';

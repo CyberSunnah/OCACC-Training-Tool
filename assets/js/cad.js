@@ -18,14 +18,13 @@
     return hit ? [hit.lat, hit.lng] : [45.42, -75.69];
   }
 
-  // Priority scale, highest to lowest. Legacy values from the other
-  // CADs map onto it (OTB ≈ Orange, Low Acuity ≈ Green) so sorting
-  // and colours work everywhere; Alpha uses the colour names directly.
+  // Priority scale, highest to lowest (MPDS colours). Unknown values
+  // fall back to Green (lowest) so sorting and colours never break.
   const PRIORITY = {};
   (window.OCACC_SAMPLE.priorities || []).forEach((p) => { PRIORITY[p.name] = p; });
   function priorityOf(incident) {
     return PRIORITY[incident.priority] ||
-      (incident.priority === 'OTB' ? PRIORITY.Orange : PRIORITY.Green) || { name: incident.priority, rank: 4, colour: '#1e8449', text: '#fff' };
+      { name: incident.priority, rank: 4, colour: '#1e8449', text: '#fff' };
   }
   function priChip(incident) {
     const p = priorityOf(incident);
@@ -50,7 +49,7 @@
       $('cad-units').innerHTML = units.map((u) =>
         `<tr><td><strong>${esc(u.id)}</strong></td><td>${esc(u.status)}</td>` +
         `<td>${esc(u.incident || '—')}</td><td>${esc(u.location)}</td><td>${esc(u.crew)}</td></tr>`).join('');
-      // Pending + Low Acuity panes, sorted highest priority first.
+      // Pending + Lower Priority panes, sorted highest priority first.
       // High = Purple/Red/Orange, Low = Yellow/Green.
       const pending = incidents.filter((i) => i.status === 'Pending').sort(byPriority);
       const low = pending.filter((i) => priorityOf(i).rank >= 3);
