@@ -1,7 +1,6 @@
-// OCACC Training Tool — shared helpers (v1)
+// OCACC Training Tool — shared helpers
 // Plain JS, no build step. Every page loads geo-data.js (data) first,
 // then sample-data.js, then this file, then its own page script.
-// Keep helpers small and pure where possible so they are easy to test.
 
 (function () {
   'use strict';
@@ -54,17 +53,16 @@
   }
 
   /**
-   * Create a Leaflet map in `elementId`, fitted to `bounds` so the region
-   * is actually visible (fix for the colleague tool's Alpha map, which
-   * loaded zoomed out to Kingston/Watertown). `bounds` is [[sLat, wLng],
-   * [nLat, eLng]]; pass null to use the default Ottawa view.
-   * Returns the L.Map, or null if Leaflet failed to load (offline CDN).
+   * Create a Leaflet map in `elementId`, fitted to `bounds`.
+   * `bounds` is [[sLat, wLng], [nLat, eLng]]; pass null to use the
+   * default Ottawa view. Returns the L.Map, or null if Leaflet
+   * failed to load (offline CDN).
    */
   function createMap(elementId, bounds) {
     const el = $(elementId);
     if (!el) return null;
     if (typeof L === 'undefined') {
-      el.textContent = 'Map could not load — Leaflet CDN is unreachable. Check your connection and reload.';
+      el.textContent = 'Map unavailable — check your connection and reload.';
       return null;
     }
     const map = L.map(elementId, { zoomControl: true });

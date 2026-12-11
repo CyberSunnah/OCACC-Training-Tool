@@ -1,12 +1,10 @@
-// OCACC Training Tool — Fundamentals pages logic (v1)
+// OCACC Training Tool — Fundamentals pages logic
 // One file serves all three fundamentals pages; each page sets
 // <body data-page="incident|regional|alpha"> and only its own section runs.
-// Incident: Basics CAD trainer (PowerLine + lifecycle), geography mini-quiz,
-//   and a 10-2000 radio simulator (training only — no real alarm is sent).
-// Regional / Alpha: roads quiz + bases / deployment planners. Base
-// coordinates were not shared, so markers come from verified geo-data
-// (rural towns for Regional, neighbourhoods for Alpha) and the 22 / 57
-// base counts are labelled TO-BE-IMPORTED.
+// Incident: PowerLine trainer, geography mini-quiz, 10-2000 radio.
+// Regional / Alpha: roads quiz + coverage map + deployment planner.
+// Map markers come from geo-data (rural towns for Regional,
+// neighbourhoods for Alpha).
 
 (function () {
   'use strict';
@@ -18,8 +16,7 @@
   // Accepts e.g. "ENR 4127", "NTF 4127 540", "ARR 4127", "DPT 4127".
   // Returns { ok, message } and mutates the passed unit list in place.
   // Commands that only log (COM/COS/RE/CAN/OD/RSW/EMOV/OTF/FRT/ADDC)
-  // are accepted and recorded, not rejected — a trainee should not be
-  // marked wrong for a real command the trainer does not simulate yet.
+  // are accepted and recorded, not rejected.
   function runPowerline(raw, units, logEl, onScore) {
     const parts = raw.trim().split(/\s+/).filter(Boolean);
     if (parts.length < 2) return { ok: false, message: 'Usage: <COMMAND> <UNIT> [INCIDENT]. Try “ENR 4127”.' };
@@ -44,7 +41,7 @@
       if (onScore) onScore(true);
       return { ok: true, message: msg };
     }
-    const msg = `${cmd} ${unit.id}${incidentId ? ` ${incidentId}` : ''} — logged (not simulated in v1).`;
+    const msg = `${cmd} ${unit.id}${incidentId ? ` ${incidentId}` : ''} — logged.`;
     logLine(logEl, msg);
     if (onScore) onScore(true);
     return { ok: true, message: msg };
@@ -52,8 +49,7 @@
 
   // ---------- Incident Fundamentals ----------
   function initIncident() {
-    // Units: the verified Incident set from sample-data.js (deep copy so
-    // a reset restores the original statuses).
+    // Units from sample-data.js (deep copy so a reset restores statuses).
     let units = JSON.parse(JSON.stringify(S.cad.incident.units));
     const incidents = S.cad.incident.incidents;
     let correct = 0, mistakes = 0;
@@ -93,8 +89,7 @@
       logLine($('f-log'), 'Trainer reset. Units restored to their starting statuses.');
     };
 
-    // Stages panel: the colleague's close button did not work. Ours is a
-    // real <button>, closes on click AND on Escape, and stays closed.
+    // Stages panel: closes on click and on Escape, stays closed.
     const stages = $('f-stages');
     const closeStages = () => stages.classList.add('hidden');
     $('f-stages-close').onclick = closeStages;
@@ -132,13 +127,12 @@
     };
     $('f-quiz-next').onclick = nextQuiz;
 
-    // 10-2000 radio: real talkgroups, training simulation only.
-    // There is NO real alarm behind this button — it only writes to the log.
+    // 10-2000 radio: simulated only — the button only writes to the log.
     $('f-talkgroups').innerHTML = S.talkgroups.map((t) => `<option>${esc(t)}</option>`).join('');
     $('f-102000').onclick = () => {
       const tg = $('f-talkgroups').value;
-      logLine($('f-log'), `SIMULATED 10-2000 (training only, nothing transmitted) on ${tg}. Trainee would now follow the 10-2000 procedure.`);
-      $('f-pl-feedback').textContent = `Simulated 10-2000 on ${tg} — training only, no alarm was sent.`;
+      logLine($('f-log'), `Simulated 10-2000 on ${tg} — no alarm sent.`);
+      $('f-pl-feedback').textContent = `Simulated 10-2000 on ${tg} — no alarm sent.`;
       $('f-pl-feedback').className = '';
     };
 
@@ -153,14 +147,12 @@
     const isRegional = kind === 'regional';
     const info = S.bases[kind];
     const bounds = isRegional ? S.mapViews.regional : S.mapViews.alpha;
-    // Markers come from verified geo data only: rural towns for Regional,
-    // neighbourhoods for Alpha. No invented base coordinates.
+    // Markers come from geo data: rural towns for Regional,
+    // neighbourhoods for Alpha.
     const markers = isRegional
       ? GEO.filter((e) => e.category === 'rural_towns')
       : GEO.filter((e) => e.category === 'neighborhoods');
-    $('r-sectors').innerHTML = info.sectors.map((s) => `<li>${esc(s)}</li>`).join('') +
-      `<li><em>${esc(info.note)}</em></li>`;
-    $('r-count').textContent = `${isRegional ? 'Regional' : 'Alpha'} bases (verified count): ${info.count} — coordinates TO-BE-IMPORTED. Markers below are verified geo-data places, not bases.`;
+    $('r-sectors').innerHTML = info.sectors.map((s) => `<li>${esc(s)}</li>`).join('');
 
     const map = createMap('r-map', bounds);
     if (map) {
@@ -168,13 +160,12 @@
         L.marker([e.lat, e.lng]).addTo(map)
           .bindPopup(`<strong>${esc(e.name)}</strong><br>${esc(e.intersection)}`);
       });
-      // Fit exactly to the markers actually drawn (belt-and-braces on top
-      // of the fitted bounds — this is the Alpha zoom fix).
+      // Fit exactly to the markers actually drawn.
       map.fitBounds(L.latLngBounds(markers.map((e) => [e.lat, e.lng])).pad(0.15));
     }
 
     // Roads quiz: Regional uses rural towns + roadways; Alpha uses
-    // neighbourhoods + landmarks (Ottawa roads quiz, same format).
+    // neighbourhoods + landmarks.
     const quizPool = isRegional
       ? GEO.filter((e) => e.category === 'rural_towns' || e.category === 'roadways')
       : GEO.filter((e) => e.category === 'neighborhoods' || e.category === 'landmarks');
@@ -200,18 +191,15 @@
     nextQ();
 
     // Deployment planner: shift selector + a PowerLine-style post command.
-    // Posts are the verified geo places; the ENP command is the verified
-    // format from the colleague site (ENP <unit> <post>).
     $('r-shift').onchange = () => {
-      $('r-deploy-feedback').textContent =
-        `Shift: ${$('r-shift').value}. ${markers.length} verified places on the map for this region. Crews are a training plan, not a live roster — no crew data was shared.`;
+      $('r-deploy-feedback').textContent = `Shift: ${$('r-shift').value}. ${markers.length} places on the map.`;
     };
     $('r-deploy-form').addEventListener('submit', (e) => {
       e.preventDefault();
       const cmd = $('r-deploy-input').value.trim();
       const m = cmd.match(/^ENP\s+(\S+)\s+(\S+)/i);
       $('r-deploy-feedback').textContent = m
-        ? `Logged: unit ${m[1].toUpperCase()} posted to ${m[2].toUpperCase()} (training only).`
+        ? `Unit ${m[1].toUpperCase()} posted to ${m[2].toUpperCase()}.`
         : 'Use the format “ENP <unit> <post>”, e.g. ENP 4172 SDCOR.';
       logLine($('r-log'), `Deployment: ${cmd}`);
       $('r-deploy-input').value = '';

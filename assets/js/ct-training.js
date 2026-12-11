@@ -1,9 +1,9 @@
-// OCACC Training Tool — CT Training page logic (v1)
-// Two drills share the verified 70-entry geography (data/geo-data.js):
-//  1. Geography drill in the 4 modes from Ibrahim's old tool:
-//     Full Eval Practice, Study & Learn, Multiple Choice, Full Map Matching.
+// OCACC Training Tool — CT Training page logic
+// Two drills share the 70-entry geography (data/geo-data.js):
+//  1. Geography drill in 4 modes: Full Eval Practice, Study & Learn,
+//     Multiple Choice, Full Map Matching.
 //  2. Call-taking address drill: given an intersection, name the area.
-// Plus a functional CALLTAKER intake pane (not an empty tab).
+// Plus a functional CALLTAKER intake pane.
 
 (function () {
   'use strict';
@@ -58,7 +58,7 @@
     $('ct-mc').classList.add('hidden');
     $('ct-eval-box').classList.add('hidden');
     updateScore();
-    setFeedback('Round started. Answer the question, then press Confirm.', null);
+    setFeedback('', null);
     nextQuestion();
   }
 
@@ -263,8 +263,8 @@
     item.innerHTML = `<strong>${id}</strong> — ${esc(address)} · ${esc(complaint)} · <span class="pill">${esc(priority)}</span>` +
       ( $('ctk-callback').value.trim() ? ` · callback ${esc($('ctk-callback').value.trim())}` : '');
     $('ctk-list').appendChild(item);
-    logLine($('ctk-log'), `${id} created: ${address} — ${complaint} (${priority}). Caller verified, address read back.`);
-    $('ctk-feedback').textContent = `${id} created and added to the list below. This is training data only — nothing was sent to a live CAD.`;
+    logLine($('ctk-log'), `${id} created: ${address} — ${complaint} (${priority}).`);
+    $('ctk-feedback').textContent = `${id} created.`;
     event.target.reset();
   }
 

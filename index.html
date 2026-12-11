@@ -8,8 +8,13 @@
 </head>
 <body>
   <header class="site-header">
-    <h1>Ottawa Paramedic Services — OCACC Training Tool</h1>
-    <p>Ottawa Communication Centre · Training Today, Safer Tomorrow · Fiers de servir / Proud to serve</p>
+    <div class="header-row">
+      <div>
+        <h1>OCACC Training Tool</h1>
+        <p class="sub">Ottawa Paramedic Services · Ottawa Communication Centre</p>
+      </div>
+      <span class="tag">Training data</span>
+    </div>
     <nav class="topnav" aria-label="Main navigation">
       <a href="index.html" aria-current="page">Home</a>
       <a href="ct-training.html">CT Training</a>
@@ -20,69 +25,39 @@
   </header>
 
   <main>
-    <h2>Every Call Matters — Dispatch in Training</h2>
-    <p class="lede">A clean rebuild (v1) of the multi-pane dispatch trainer, with a new
-      Call Taking (CT) Training section built on Ibrahim&rsquo;s verified Ottawa
-      geography. Training data only — nothing here connects to a live CAD.</p>
-
-    <div class="callout blue">
-      <strong>What&rsquo;s new in v1 vs the colleague&rsquo;s version:</strong>
-      each scenario CAD now has its <em>own</em> dataset (they no longer all show
-      the same Ottawa incidents), maps are fitted to their own region, the layout
-      works on narrow / mobile screens, and the CALLTAKER pane actually works.
-      See <a href="README.md">README.md</a> for what is verified vs placeholder.
-    </div>
-
     <div class="tiles">
-      <a class="tile ct" href="ct-training.html">
-        <strong>CT Training — NEW</strong>
-        <span>Call-taking geography drills (4 modes), address drill, and a working CALLTAKER intake pane. Built on the verified 70-entry Ottawa geography.</span>
+      <a class="tile" href="ct-training.html">
+        <strong>CT Training</strong>
+        <span>Geography drills · Address drill · CALLTAKER</span>
       </a>
       <a class="tile" href="fundamentals/incident.html">
         <strong>Incident Fundamentals</strong>
-        <span>Inform CAD basics, PowerLine commands, unit lifecycle, geography quiz, and the 10-2000 radio simulator (training only).</span>
+        <span>PowerLine · Unit lifecycle · Radio</span>
       </a>
       <a class="tile" href="fundamentals/regional.html">
         <strong>Regional Fundamentals</strong>
-        <span>SDG &amp; Prescott-Russell: roads quiz, bases (sectors 1–4 + SDG), and deployment planning.</span>
+        <span>SDG &amp; Prescott-Russell · Roads · Deployment</span>
       </a>
       <a class="tile" href="fundamentals/alpha.html">
         <strong>Alpha Fundamentals</strong>
-        <span>Ottawa wards: roads quiz, bases (6 sectors), and deployment planning. Map fitted to Ottawa — no more zoomed-out view.</span>
+        <span>Ottawa wards · Roads · Deployment</span>
       </a>
-      <a class="tile scenario" href="cad/incident.html">
+      <a class="tile" href="cad/incident.html">
         <strong>Incident Scenarios</strong>
-        <span>Multi-pane simulated CAD — Ottawa. 3 PowerLines, Units, Pending / Low Acuity, map.</span>
+        <span>Simulated CAD · Ottawa</span>
       </a>
-      <a class="tile scenario" href="cad/regional.html">
+      <a class="tile" href="cad/regional.html">
         <strong>Regional Scenarios</strong>
-        <span>Multi-pane simulated CAD — SDG &amp; Prescott-Russell. Its own dataset, not a copy of Incident.</span>
+        <span>Simulated CAD · SDG &amp; Prescott-Russell</span>
       </a>
-      <a class="tile scenario" href="cad/alpha.html">
+      <a class="tile" href="cad/alpha.html">
         <strong>Alpha Scenarios</strong>
-        <span>Multi-pane simulated CAD — Ottawa wards. Its own dataset, not a copy of Incident.</span>
+        <span>Simulated CAD · Ottawa wards</span>
       </a>
-    </div>
-
-    <div class="grid grid-2" style="margin-top:12px">
-      <section class="pane">
-        <h3>How to use it</h3>
-        <p>Start with <strong>CT Training</strong> for geography and call-taking,
-          then <strong>Fundamentals</strong> for PowerLine commands and radio,
-          then <strong>Scenarios</strong> to run a full simulated CAD shift.
-          Everything runs locally in the browser — no account, no sign-in.</p>
-      </section>
-      <section class="pane">
-        <h3>Training data — read this</h3>
-        <p>Geography (70 entries) is verified from Ibrahim&rsquo;s geo trainer.
-          Incident CAD units/incidents are the ones observed on the colleague&rsquo;s
-          site. Regional and Alpha scenario data is clearly labelled
-          <span class="pill">SAMPLE — PLACEHOLDER</span> until the colleague
-          shares the remaining files. Do not treat placeholder incidents as real.</p>
-      </section>
     </div>
   </main>
 
-  <footer>OCACC Training Tool v1 · Static site — open <code>index.html</code> or serve with any static host. Training only; not connected to any live CAD, radio, or dispatch system.</footer>
+  <footer>OCACC Training Tool · Training data</footer>
+
 </body>
 </html>

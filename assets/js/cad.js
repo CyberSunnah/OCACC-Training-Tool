@@ -1,10 +1,8 @@
-// OCACC Training Tool — simulated CAD pages logic (v1)
+// OCACC Training Tool — simulated CAD pages logic
 // One file drives cad/incident.html, cad/regional.html and cad/alpha.html.
-// Each page sets <body data-cad="incident|regional|alpha"> and gets its OWN
-// dataset from data/sample-data.js — the colleague bug (all three CADs
-// showing the same Ottawa units/incidents) is fixed by construction.
-// Status-bar counts are always computed from the live state, never
-// hard-coded, so the footer can never disagree with the panes.
+// Each page sets <body data-cad="incident|regional|alpha"> and gets its own
+// dataset from data/sample-data.js. Status-bar counts are computed from
+// the live state on every render, never hard-coded.
 
 (function () {
   'use strict';
@@ -12,10 +10,9 @@
   const S = window.OCACC_SAMPLE;
   const GEO = window.OCACC_GEO || [];
 
-  /** Approximate map position for an incident address: if the address
-   *  names a verified geo place (e.g. "Kanata", "Casselman"), use that
-   *  place's centre; otherwise fall back to Ottawa centre. The marker
-   *  popup says the position is approximate. */
+  /** Map position for an incident address: if the address names a geo
+   *  place (e.g. "Kanata", "Casselman"), use that place's centre;
+   *  otherwise fall back to Ottawa centre. */
   function incidentLatLng(incident) {
     const hit = GEO.find((e) => incident.address.toLowerCase().includes(e.name.toLowerCase()));
     return hit ? [hit.lat, hit.lng] : [45.42, -75.69];
@@ -31,8 +28,6 @@
     let activeTab = 'assigned';
     let scenario = null;
     let map = null, unitMarkers = [], incidentMarkers = [];
-
-    $('cad-source').textContent = `Dataset: ${def.source}`;
 
     // ---------- rendering (single source of truth = units/incidents) ----------
     function renderAll() {
@@ -54,11 +49,14 @@
         `<li><strong>#${esc(i.id)}</strong> — ${esc(i.address)} · units: ${units.filter((u) => u.incident === i.id).map((u) => esc(u.id)).join(', ')}</li>`).join('') || '<li>No units assigned yet — use NTF &lt;unit&gt; &lt;incident&gt; in a PowerLine.</li>';
       $('tab-scad').innerHTML = incidents.map((i) =>
         `<li><strong>#${esc(i.id)}</strong> — ${esc(i.address)} · ${esc(i.code)} · ${esc(i.status)}</li>`).join('');
-      // Status bar: computed, so it always matches the panes above.
+      // Status bar, computed from live state so it always matches the panes.
       const active = units.filter((u) => u.status !== 'AVA').length;
       $('cad-status').textContent =
         `Ready${scenario ? ` · Scenario ${scenario}` : ''} | Units: ${units.length} | Active units: ${active} | ` +
         `Incidents: ${incidents.length} | Pending: ${pending.length} | Correct: ${correct} | Mistakes: ${mistakes} | Notifications: ${notifications}`;
+      $('cad-notif').textContent = notifications === 0
+        ? 'No active notifications.'
+        : `${notifications} notification${notifications === 1 ? '' : 's'} this session.`;
       renderMapMarkers();
     }
 
@@ -73,13 +71,13 @@
         const pos = hit ? [hit.lat, hit.lng] : [45.42, -75.69];
         return L.marker(pos, {
           icon: L.divIcon({ className: '', html: `<div style="background:#0b5fa5;color:#fff;border-radius:4px;padding:2px 6px;font-weight:700;font-size:12px;">▲ ${esc(u.id)}</div>` })
-        }).addTo(map).bindPopup(`<strong>Unit ${esc(u.id)}</strong><br>Status: ${esc(u.status)}<br>${esc(u.location)}<br><em>Position approximate (training)</em>`);
+        }).addTo(map).bindPopup(`<strong>Unit ${esc(u.id)}</strong><br>Status: ${esc(u.status)}<br>${esc(u.location)}`);
       });
       incidentMarkers = incidents.filter((i) => i.status === 'Pending').map((i) => {
         const pos = incidentLatLng(i);
         return L.marker(pos, {
           icon: L.divIcon({ className: '', html: `<div style="background:#b3261e;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;">#${esc(i.id)}</div>` })
-        }).addTo(map).bindPopup(`<strong>#${esc(i.id)}</strong><br>${esc(i.address)}<br>${esc(i.code)}<br><em>Position approximate (training)</em>`);
+        }).addTo(map).bindPopup(`<strong>#${esc(i.id)}</strong><br>${esc(i.address)}<br>${esc(i.code)}`);
       });
     }
 
@@ -109,7 +107,7 @@
       } else if (cmd === 'TOC') {
         unit.status = 'AVA'; delete unit.incident; msg = `${unit.id}: returned to AVA.`;
       } else {
-        msg = `${cmd} ${unit.id} — logged (not simulated in v1).`;
+        msg = `${cmd} ${unit.id} — logged.`;
       }
       if (ok) { correct++; notifications++; } else mistakes++;
       logLine($('cad-log'), `${raw} — ${msg.replace(/<[^>]+>/g, '')}`);
@@ -136,24 +134,20 @@
         const inc = incidents[Number(scenario) - 1];
         logLine($('cad-log'), `Scenario ${scenario} selected: ${inc ? `#${inc.id} — ${inc.address} (${inc.code})` : 'no incident for this scenario'}.`);
         $('cad-scenario-note').textContent = inc
-          ? `Scenario ${scenario}: #${inc.id} — ${inc.address} · ${inc.code}. Dispatch a unit with NTF <unit> ${inc.id}, then ENR / ARR it.`
-          : `Scenario ${scenario}: no incident defined for this scenario yet.`;
+          ? `Scenario ${scenario}: #${inc.id} — ${inc.address} · ${inc.code}`
+          : `Scenario ${scenario}: no incident.`;
         renderAll();
       });
     });
 
-    // ---------- PPS audio: no file was shared, so this is an honest stub ----------
-    $('cad-pps').onclick = () => {
-      logLine($('cad-log'), 'PPS audio: no audio file was shared for v1 — player is a placeholder. Add a PPS file later to enable playback.');
-      $('cad-pps-note').textContent = 'No PPS audio file in v1 — placeholder only.';
-    };
+    // ---------- PPS audio: disabled until an audio file is added ----------
     $('cad-reset').onclick = () => {
       units = JSON.parse(JSON.stringify(def.units));
       incidents = JSON.parse(JSON.stringify(def.incidents));
       correct = 0; mistakes = 0; notifications = 0; scenario = null;
       $('cad-scenario-note').textContent = '';
       $('cad-log').textContent = '';
-      logLine($('cad-log'), 'CAD reset — units and incidents restored. (Training data only; nothing was sent anywhere.)');
+      logLine($('cad-log'), 'CAD reset — units and incidents restored.');
       renderAll();
     };
 
@@ -171,7 +165,7 @@
       incidents.push({ id, address, code: complaint, priority: $('cad-ctk-priority').value, plan: '—', status: 'Pending' });
       notifications++;
       logLine($('cad-log'), `CALLTAKER created #${id}: ${address} — ${complaint}. Added to Pending.`);
-      $('cad-ctk-feedback').textContent = `#${id} created and added to Pending Incidents. Training data only.`;
+      $('cad-ctk-feedback').textContent = `#${id} created and added to Pending Incidents.`;
       e.target.reset();
       renderAll();
     });
@@ -189,7 +183,7 @@
     const bounds = key === 'regional' ? S.mapViews.regional : S.mapViews.ottawa;
     map = createMap('cad-map', bounds);
     renderAll();
-    logLine($('cad-log'), `${def.label} simulated CAD ready. Lifecycle: ${S.lifecycle.join(' → ')}. Commands: ${S.powerlineCommands.join(', ')}. Press F12 in the real CAD to focus a PowerLine; here, click any PowerLine box.`);
+    logLine($('cad-log'), `${def.label} simulated CAD ready. Lifecycle: ${S.lifecycle.join(' → ')}.`);
   }
 
   document.addEventListener('DOMContentLoaded', initCad);
