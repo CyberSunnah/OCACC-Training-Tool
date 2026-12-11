@@ -8,40 +8,20 @@
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body data-sim="dispatch">
-  <header class="site-header">
-    <div class="header-row">
-      <div>
-        <h1>Dispatch Sim</h1>
-        <p class="sub">Ottawa Communication Centre · Assignment practice</p>
-      </div>
-      <span class="tag">Training data</span>
+  <main class="sim-layout-a">
+    <!-- Colleague-style title bar: Home, title, Log toggle, Training tag. -->
+    <div class="sim-titlebar">
+      <a href="index.html" class="sim-home">Home</a>
+      <span class="sim-titlebar-title">Dispatch Sim</span>
+      <span class="sim-titlebar-right">
+        <button type="button" id="sim-log-toggle" class="sim-log-toggle" aria-pressed="false" title="Show or hide the Log">Log</button>
+        <span class="tag">Training data</span>
+      </span>
     </div>
-    <nav class="topnav" aria-label="Main navigation">
-      <a href="index.html">Home</a>
-      <a href="ct-training.html">CT Training</a>
-      <a href="cad/incident.html">Incident Scenarios</a>
-      <a href="cad/regional.html">Regional Scenarios</a>
-      <a href="cad/alpha.html">Alpha Scenarios</a>
-      <a href="dispatch-sim.html" aria-current="page">Dispatch Sim</a>
-    </nav>
-  </header>
-
-  <main class="sim-layout-c">
-    <!-- Controls live in the top bar now, with the Log toggle on the right. -->
-    <div class="sim-controls-bar">
-      <div class="sim-controls-group" role="group" aria-label="Difficulty">
-        <button type="button" data-diff="easy" aria-pressed="true">Easy</button>
-        <button type="button" data-diff="medium" aria-pressed="false">Medium</button>
-        <button type="button" data-diff="hard" aria-pressed="false">Hard</button>
-      </div>
-      <p class="hint" id="sim-diff-note">Easy: 8 calls, 45–75s between calls.</p>
-      <div class="sim-controls-group">
-        <button type="button" id="sim-start">Start</button>
-        <button type="button" id="sim-stop" class="secondary" disabled>Stop</button>
-        <button type="button" id="sim-reset" class="secondary">Reset</button>
-        <button type="button" id="sim-layout-reset" class="secondary" title="Put the Log panel back to its default spot">Reset layout</button>
-      </div>
-      <button type="button" id="sim-log-toggle" class="sim-log-toggle" aria-pressed="false" title="Show or hide the Log">Log</button>
+    <!-- Assigner bar, like the CAD: assigner id plus notifications. -->
+    <div class="sim-assigner-bar">
+      <strong>AS2 ASSIGNER 2</strong>
+      <span class="sim-notif" id="sim-notif">No active notifications</span>
     </div>
 
     <!-- Three PowerLines in a row, like the CAD pages. F12 focuses PL1,
@@ -74,71 +54,92 @@
       <p class="ref">NTF &lt;unit&gt; &lt;call&gt; · ENR / ARR / DPT / ARD / TOC / AVA / BSE &lt;unit&gt; · ENP &lt;unit&gt; &lt;post&gt; · CAN &lt;unit&gt; cc / cx · DPT &lt;unit&gt; /civ,,,,2,2 — hospital / CTAS. F12 focuses PL1, then cycles PL1 → PL2 → PL3. History button or Down arrow shows the last 10 commands.</p>
     </div>
 
-    <!-- Queues up top: Units, Pending, Assigned, Coverage. The map gets
-         the rest of the screen. Right-click a call in Pending or
-         Assigned and pick Map to zoom to it. -->
-    <div class="sim-queues">
-      <section class="queue-pane" aria-label="Units queue">
-        <h2>Units</h2>
-        <div class="hud-scroll">
-          <table class="queue-table">
-            <thead><tr><th>Unit</th><th>Status</th><th>Location</th></tr></thead>
-            <tbody id="sim-units"></tbody>
-          </table>
+    <!-- Main three columns: Units left, Pending + tabs + Incidents centre,
+         map right. Right-click a call in Pending or Assigned and pick
+         Map to zoom to it. -->
+    <div class="sim-main">
+      <div class="sim-col sim-col-left">
+        <div class="sim-controls-strip">
+          <div class="sim-controls-group" role="group" aria-label="Difficulty">
+            <button type="button" data-diff="easy" aria-pressed="true">Easy</button>
+            <button type="button" data-diff="medium" aria-pressed="false">Medium</button>
+            <button type="button" data-diff="hard" aria-pressed="false">Hard</button>
+          </div>
+          <p class="hint" id="sim-diff-note">Easy: 8 calls, 45–75s between calls.</p>
+          <div class="sim-controls-group">
+            <button type="button" id="sim-start">Start</button>
+            <button type="button" id="sim-stop" class="secondary" disabled>Stop</button>
+            <button type="button" id="sim-reset" class="secondary">Reset</button>
+            <button type="button" id="sim-layout-reset" class="secondary" title="Put the Log panel back to its default spot">Reset layout</button>
+          </div>
         </div>
-      </section>
+        <section class="queue-pane" aria-label="Units queue">
+          <h2>Units</h2>
+          <div class="hud-scroll">
+            <table class="queue-table">
+              <thead><tr><th>Unit</th><th>Status</th><th>Location</th></tr></thead>
+              <tbody id="sim-units"></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="queue-pane sim-coverage-pane" aria-label="Coverage">
+          <h2>Coverage</h2>
+          <p id="sim-coverage" class="hint">No game running.</p>
+          <ul id="sim-posts" class="plain"></ul>
+        </section>
+      </div>
 
-      <section class="queue-pane" aria-label="Pending queue">
-        <h2>Pending</h2>
-        <div class="hud-scroll">
-          <table class="queue-table">
-            <thead><tr><th>#</th><th>Priority</th><th>Address</th><th>Problem</th></tr></thead>
-            <tbody id="sim-pending"></tbody>
-          </table>
+      <div class="sim-col sim-col-centre">
+        <section class="queue-pane sim-pending-pane" aria-label="Pending queue">
+          <h2>Pending Incidents</h2>
+          <div class="hud-scroll">
+            <table class="queue-table">
+              <thead><tr><th>#</th><th>Priority</th><th>Address</th><th>Problem</th></tr></thead>
+              <tbody id="sim-pending"></tbody>
+            </table>
+          </div>
+        </section>
+        <div class="sim-tabs" role="tablist" aria-label="Incident lists">
+          <button type="button" data-tab="assigned" class="on" role="tab" aria-selected="true">Assigned Incidents</button>
+          <button type="button" data-tab="completed" role="tab" aria-selected="false">Completed</button>
         </div>
-      </section>
+        <section class="queue-pane" aria-label="Incidents">
+          <h2>Incidents</h2>
+          <div class="hud-scroll" id="sim-assigned-wrap">
+            <table class="queue-table">
+              <thead><tr><th>#</th><th>Unit</th><th>Address</th><th>Problem</th></tr></thead>
+              <tbody id="sim-assigned"></tbody>
+            </table>
+          </div>
+          <div class="hud-scroll hidden" id="sim-done-wrap">
+            <table class="queue-table">
+              <thead><tr><th>#</th><th>Unit</th><th>Result</th></tr></thead>
+              <tbody id="sim-done"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
 
-      <section class="queue-pane" aria-label="Assigned queue">
-        <h2>Assigned</h2>
-        <div class="hud-scroll">
-          <table class="queue-table">
-            <thead><tr><th>#</th><th>Unit</th><th>Address</th><th>Problem</th></tr></thead>
-            <tbody id="sim-assigned"></tbody>
-          </table>
-        </div>
-        <h3>Completed</h3>
-        <div class="hud-scroll">
-          <table class="queue-table">
-            <thead><tr><th>#</th><th>Unit</th><th>Result</th></tr></thead>
-            <tbody id="sim-done"></tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="queue-pane queue-pane-narrow" aria-label="Coverage">
-        <h2>Coverage</h2>
-        <p id="sim-coverage" class="hint">No game running.</p>
-        <ul id="sim-posts" class="plain"></ul>
-      </section>
-    </div>
-
-    <div class="sim-map-wrap">
-      <div id="sim-map" class="map" role="application" aria-label="Dispatch sim map"></div>
-      <!-- The Log floats over the map and is opened from the Log button
-           in the top bar. Drag it by its header, resize it from its
-           bottom-right corner, collapse it with –, close it with ×. -->
-      <section class="hud-panel hidden" data-panel="log" aria-label="Log and summary">
-        <div class="hud-head"><h2>Log</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><button type="button" class="hud-close" title="Close the Log" aria-label="Close the Log">×</button><span class="hud-grip" title="Drag to move">≡</span></div>
-        <pre class="log" id="sim-log" aria-label="Sim log"></pre>
-        <h2>Summary</h2>
-        <p id="sim-summary" class="hint">Start a game to see your score.</p>
-        <p class="hint">Notify the crew within: Purple 60s · Red 120s · Orange 180s · Yellow 240s · Green 300s. MPDS colour priorities, in use at OCACC since April 10, 2024, replacing Code 1–4: Purple immediate life-threatening, Red potentially life-threatening, Orange urgent, Yellow non-urgent, Green non-urgent, may be deferred. These targets are training targets, not policy.</p>
-      </section>
+      <div class="sim-map-wrap">
+        <div id="sim-map" class="map" role="application" aria-label="Dispatch sim map"></div>
+        <!-- The Log floats over the map and is opened from the Log button
+             in the title bar. Drag it by its header, resize it from its
+             bottom-right corner, collapse it with –, close it with ×. -->
+        <section class="hud-panel hidden" data-panel="log" aria-label="Log and summary">
+          <div class="hud-head"><h2>Log</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><button type="button" class="hud-close" title="Close the Log" aria-label="Close the Log">×</button><span class="hud-grip" title="Drag to move">≡</span></div>
+          <pre class="log" id="sim-log" aria-label="Sim log"></pre>
+          <h2>Summary</h2>
+          <p id="sim-summary" class="hint">Start a game to see your score.</p>
+          <p class="hint">Notify the crew within: Purple 60s · Red 120s · Orange 180s · Yellow 240s · Green 300s. MPDS colour priorities, in use at OCACC since April 10, 2024, replacing Code 1–4: Purple immediate life-threatening, Red potentially life-threatening, Orange urgent, Yellow non-urgent, Green non-urgent, may be deferred. These targets are training targets, not policy.</p>
+        </section>
+      </div>
     </div>
 
     <footer class="sim-statusbar">
       <span id="sim-statusbar">Ready — pick a difficulty and press Start.</span>
-      <span><a href="index.html">← Home</a> · OCACC Training Tool · Training data</span>
+      <span class="sim-statusbar-links">
+        <a href="index.html">Home</a> · <a href="ct-training.html">CT Training</a> · <a href="cad/incident.html">Incident</a> · <a href="cad/regional.html">Regional</a> · <a href="cad/alpha.html">Alpha</a> · Dispatch Sim
+      </span>
     </footer>
   </main>
 

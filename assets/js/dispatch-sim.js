@@ -175,8 +175,12 @@
       return `<li><strong>${esc(p.code)}</strong> — ${esc(p.name)} · ${ok ? 'Covered' : 'Uncovered'}</li>`;
     }).join('');
     $('sim-statusbar').textContent = running
-      ? `Running · ${DIFFS[difficulty].label} · Clock ${clock}s · Calls ${callsDropped}/${callsTotal} · Available ${avail}/${units.length} · Coverage ${covered}/${POSTS.length}`
+      ? `Running · ${DIFFS[difficulty].label} · Clock ${clock}s · Calls ${callsDropped}/${callsTotal} · Available ${avail}/${units.length} · Coverage ${covered}/${POSTS.length} · Pending ${pending.length} · Active ${assigned.length}`
       : 'Ready — pick a difficulty and press Start.';
+    // Assigner bar: pending calls are the notifications.
+    $('sim-notif').textContent = running && pending.length
+      ? `${pending.length} pending call${pending.length === 1 ? '' : 's'}`
+      : 'No active notifications';
     renderMapMarkers();
   }
 
@@ -505,8 +509,9 @@
   // from its bottom-right corner. Each header also has a minimize
   // toggle (–/+) that collapses the panel to just its bar. Position,
   // size, collapsed and open state are saved in localStorage.
-  // (v2 key: v1 positions were relative to the old full-area HUD.)
-  const PANEL_KEY = 'ocacc-sim-panels-v2';
+  // (v3 key: v2 positions were relative to the old map area, which
+  // sat below the queues; the map is a right-hand column now.)
+  const PANEL_KEY = 'ocacc-sim-panels-v3';
   function loadPanelState() {
     try { return JSON.parse(localStorage.getItem(PANEL_KEY)) || {}; } catch (e) { return {}; }
   }
@@ -670,6 +675,18 @@
       logLine($('sim-log'), 'Sim reset.');
       renderAll();
     };
+    // Tabs above the Incidents pane: Assigned Incidents / Completed.
+    document.querySelectorAll('[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-tab]').forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('on', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        $('sim-assigned-wrap').classList.toggle('hidden', btn.dataset.tab !== 'assigned');
+        $('sim-done-wrap').classList.toggle('hidden', btn.dataset.tab !== 'completed');
+      });
+    });
     PL_INPUTS.forEach((id) => {
       $(id.replace('-input', '-form')).addEventListener('submit', (e) => {
         e.preventDefault();

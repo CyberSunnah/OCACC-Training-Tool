@@ -174,25 +174,36 @@ th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-
 footer { max-width: 1280px; margin: 0 auto; padding: 8px 16px 24px; color: var(--muted); font-size: 0.82rem; }
 footer a { color: var(--muted); }
 kbd { background: #eef2f5; color: var(--ink); padding: 1px 6px; border-radius: 4px; font-size: 0.8rem; border: 1px solid var(--line); }
-/* --- Dispatch Sim: queues-up-top layout (Layout C) ------------------- */
-/* Top bar (controls + Log toggle), three PowerLines, queues in a row
- * across the top, map filling the rest, thin status bar at the bottom.
- * The Log floats over the map, opened from the top bar. */
+/* --- Dispatch Sim: colleague-style layout (Layout A) ----------------- */
+/* Pale title bar, white assigner bar, three PowerLines, then three
+ * columns — Units left, Pending + tabs + Incidents centre, map right —
+ * and a thin status bar at the bottom. The Log floats over the map,
+ * opened from the title bar. */
 body[data-sim="dispatch"] {
   display: flex; flex-direction: column; height: 100dvh;
   background: #eef2f5; color: #1a2733; overflow: hidden;
 }
 body[data-sim="dispatch"] .site-header { flex: none; }
-.sim-layout-c { display: flex; flex-direction: column; flex: 1; min-height: 0; max-width: none; margin: 0; padding: 0; }
-.sim-controls-bar {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  background: #ffffff; border-bottom: 1px solid #d3dce3; padding: 8px 12px;
+.sim-layout-a { display: flex; flex-direction: column; flex: 1; min-height: 0; max-width: none; margin: 0; padding: 0; }
+.sim-titlebar {
+  display: flex; align-items: center; gap: 12px;
+  background: #cfd9e0; padding: 6px 12px;
 }
-.sim-controls-bar .hint { margin: 0; }
+.sim-home { color: #1a2733; font-weight: 700; text-decoration: none; }
+.sim-home:hover { text-decoration: underline; }
+.sim-titlebar-title { font-weight: 700; font-size: 1rem; color: #1a2733; }
+.sim-titlebar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.sim-titlebar-right .tag { margin: 0; }
+.sim-assigner-bar {
+  display: flex; align-items: center; gap: 12px;
+  background: #ffffff; border-bottom: 1px solid #d3dce3; padding: 5px 12px;
+}
+.sim-assigner-bar strong { color: #1a2733; letter-spacing: 0.5px; }
+.sim-notif { color: #5c6b7a; font-style: italic; }
 .sim-controls-group { display: flex; gap: 6px; }
 .sim-controls-group button { margin: 0; }
-.sim-log-toggle { margin-left: auto; }
-.sim-log-toggle[aria-pressed="true"] { background: #1f6feb; border-color: #1f6feb; color: #ffffff; }
+.sim-log-toggle { margin: 0; }
+.sim-log-toggle[aria-pressed="true"] { background: #0f2a44; border-color: #0f2a44; color: #ffffff; }
 .sim-pl-strip {
   display: flex; gap: 8px; background: #dbe4ea; padding: 8px 12px;
   border-bottom: 1px solid #b9c2c9;
@@ -209,7 +220,27 @@ body[data-sim="dispatch"] .site-header { flex: none; }
 #sim-pl-feedback.good { color: #1e7e34; }
 #sim-pl-feedback.bad { color: #b3261e; }
 .sim-pl-feedback-row .ref { margin: 0; }
-.sim-queues { display: flex; gap: 8px; padding: 8px 12px; height: 250px; flex: none; }
+.sim-main { display: flex; flex: 1; min-height: 0; }
+.sim-col {
+  display: flex; flex-direction: column; min-width: 0; gap: 8px;
+  padding: 8px; background: #eef2f5; border-right: 1px solid #b9c2c9;
+}
+.sim-col-left { flex: 0 0 31%; }
+.sim-col-centre { flex: 0 0 30%; }
+.sim-controls-strip {
+  background: #ffffff; border: 1px solid #b9c2c9; border-radius: 8px; padding: 8px 10px;
+}
+.sim-controls-strip .hint { margin: 4px 0 6px; }
+.sim-controls-strip .sim-controls-group { flex-wrap: wrap; }
+.sim-pending-pane { flex: 0 0 38%; }
+.sim-coverage-pane { flex: 0 0 150px; }
+.sim-coverage-pane ul.plain { flex: 1; min-height: 0; overflow-y: auto; }
+.sim-tabs { display: flex; gap: 2px; padding: 0 2px; }
+.sim-tabs button {
+  background: #d3dce3; color: #5c6b7a; border: 1px solid #b9c2c9; border-bottom: none;
+  border-radius: 6px 6px 0 0; padding: 4px 10px; margin: 0; font-size: 0.85rem;
+}
+.sim-tabs button.on { background: #ffffff; color: #1a2733; font-weight: 700; }
 .queue-pane {
   flex: 1; min-width: 0; display: flex; flex-direction: column;
   background: #ffffff; border: 1px solid #b9c2c9; border-radius: 8px; overflow: hidden;
@@ -225,7 +256,7 @@ body[data-sim="dispatch"] .site-header { flex: none; }
 }
 .queue-pane .hud-scroll { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
 .queue-pane .hint, .queue-pane ul.plain { padding: 6px 10px; margin: 0; }
-.sim-map-wrap { position: relative; flex: 1; min-height: 0; }
+.sim-map-wrap { position: relative; flex: 1; min-height: 0; min-width: 0; }
 .sim-map-wrap .map { position: absolute; inset: 0; height: 100%; border: none; border-radius: 0; }
 body[data-sim="dispatch"] footer.sim-statusbar {
   display: flex; justify-content: space-between; gap: 12px; flex: none;
@@ -233,6 +264,7 @@ body[data-sim="dispatch"] footer.sim-statusbar {
   font-size: 0.85rem; color: #5c6b7a; max-width: none; margin: 0;
 }
 .sim-statusbar a { color: #5c6b7a; }
+.sim-statusbar-links { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Right-click menu on calls in Pending / Assigned. */
 .ctx-menu {
   position: fixed; z-index: 2000; display: none; min-width: 170px;
@@ -335,10 +367,12 @@ body[data-sim="dispatch"] .muted-list { color: #5c6b7a; font-size: 0.85rem; }
 body[data-sim="dispatch"] .log { background: #ffffff; border: 1px solid #d3dce3; height: 130px; color: #1a2733; }
 @media (max-width: 900px) {
   body[data-sim="dispatch"] { height: auto; overflow: visible; }
-  .sim-layout-c { display: block; }
-  .sim-queues { flex-direction: column; height: auto; }
+  .sim-layout-a { display: block; }
+  .sim-main { flex-direction: column; }
+  .sim-col { border-right: none; border-bottom: 1px solid #b9c2c9; }
+  .sim-col-left, .sim-col-centre { flex: 1; }
+  .sim-pending-pane { flex: 1; }
   .queue-pane { min-height: 180px; }
-  .queue-pane-narrow { flex: 1; }
   .sim-map-wrap { min-height: 45vh; }
   .sim-map-wrap .map { position: relative; height: 45vh; min-height: 320px; }
   .hud-resize { display: none; }
