@@ -121,9 +121,15 @@
     return post ? post.name : u.post;
   }
   function renderAll() {
-    $('sim-units').innerHTML = units.map((u) =>
-      `<tr><td><strong>${esc(u.id)}</strong></td><td>${esc(u.status)}</td>` +
-      `<td>${esc(unitLocation(u))}</td></tr>`).join('') || '<tr><td colspan="3">No units yet — press Start.</td></tr>';
+    $('sim-units').innerHTML = units.map((u, i) => {
+      // Units on Purple/Red calls get the dark navy row, like the
+      // colleague's RED rows; the rest alternate slate shades.
+      const call = u.call ? calls.find((c) => c.id === u.call) : null;
+      const cls = call && (call.priority === 'Purple' || call.priority === 'Red')
+        ? 'urow-hot' : (i % 2 ? 'urow2' : 'urow');
+      return `<tr class="${cls}"><td><strong>${esc(u.id)}</strong></td><td>${esc(u.status)}</td>` +
+        `<td>${esc(unitLocation(u))}</td></tr>`;
+    }).join('') || '<tr><td colspan="3">No units yet — press Start.</td></tr>';
     const pending = calls.filter((c) => c.status === 'Pending').sort(byPriority);
     const assigned = calls.filter((c) => c.status === 'Assigned');
     const done = calls.filter((c) => c.status === 'Done');
@@ -134,17 +140,17 @@
       const age = clock - c.createdAt;
       const target = TARGETS[c.priority];
       const late = age > target;
-      return `<tr><td><strong>#${esc(c.id)}</strong></td><td>${priChip(c)}</td>` +
+      return `<tr class="prow"><td><strong>#${esc(c.id)}</strong></td><td>${priChip(c)}</td>` +
         `<td>${esc(c.address)}<span class="cell-sub">${age}s${late ? ' — LATE' : ` / ${target}s`}</span></td>` +
         `<td>${esc(c.code)}</td></tr>`;
     }).join('') || '<tr><td colspan="4">No pending calls.</td></tr>';
     $('sim-assigned').innerHTML = assigned.map((c) =>
-      `<tr><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
+      `<tr class="pri-${esc(c.priority)}"><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
       `<td>${esc(c.address)}${c.destination ? `<span class="cell-sub">→ ${esc(c.destination)}, CTAS ${c.ctas}</span>` : ''}</td>` +
       `<td>${esc(c.code)}${onScene(c) ? '<span class="cell-sub">On scene — ARR needed</span>' : `<span class="cell-sub">notified in ${c.notifySec}s${c.late ? ' (late)' : ''}</span>`}</td></tr>`
     ).join('') || '<tr><td colspan="4">No units on calls.</td></tr>';
     $('sim-done').innerHTML = done.map((c) =>
-      `<tr><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
+      `<tr class="done"><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
       `<td>${esc(c.outcome || c.status)}${c.destination ? ` → ${esc(c.destination)}, CTAS ${c.ctas}` : ''}</td></tr>`
     ).join('') || '<tr><td colspan="3">Nothing completed yet.</td></tr>';
     // Coverage: a post is covered if an available unit is there or mobile to it.
@@ -483,27 +489,90 @@
     renderAll();
   }
 
-  // ---------- draggable HUD panels ----------
-  // Every floating panel moves by its header. Positions are saved in
-  // localStorage, so the layout stays where the dispatcher put it.
+  // ---------- draggable, resizable, minimizable HUD panels ----------
+  // Every floating panel moves by its header and resizes from its
+  // bottom-right corner. Each header also has a minimize toggle (–/+)
+  // that collapses the panel to just its bar, so it can be tucked out
+  // of the way (the Log is the usual candidate). Position, size and
+  // collapsed state are saved in localStorage, so the layout stays
+  // where the dispatcher put it.
   const PANEL_KEY = 'ocacc-sim-panels-v1';
-  function restorePanelPositions() {
-    let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(PANEL_KEY)) || {}; } catch (e) { /* ignore */ }
+  function loadPanelState() {
+    try { return JSON.parse(localStorage.getItem(PANEL_KEY)) || {}; } catch (e) { return {}; }
+  }
+  function savePanelState(panel) {
+    try {
+      const saved = loadPanelState();
+      saved[panel.dataset.panel] = {
+        left: panel.style.left, top: panel.style.top,
+        width: panel.style.width, height: panel.style.height,
+        minimized: panel.classList.contains('minimized'),
+      };
+      localStorage.setItem(PANEL_KEY, JSON.stringify(saved));
+    } catch (e) { /* ignore */ }
+  }
+  function restorePanelState() {
+    const saved = loadPanelState();
     document.querySelectorAll('.hud-panel').forEach((p) => {
       const s = saved[p.dataset.panel];
       if (!s) return;
-      p.style.left = s.left; p.style.top = s.top;
-      p.style.right = 'auto'; p.style.bottom = 'auto'; p.style.transform = 'none';
+      if (s.left) p.style.left = s.left;
+      if (s.top) p.style.top = s.top;
+      if (s.width) p.style.width = s.width;
+      if (s.height) p.style.height = s.height;
+      if (s.left || s.top) { p.style.right = 'auto'; p.style.bottom = 'auto'; p.style.transform = 'none'; }
+      if (s.minimized) {
+        p.classList.add('minimized');
+        const btn = p.querySelector('.hud-min');
+        if (btn) btn.textContent = '+';
+      }
     });
   }
   function initDraggables() {
-    restorePanelPositions();
+    restorePanelState();
     document.querySelectorAll('.hud-panel').forEach((panel) => {
       const head = panel.querySelector('.hud-head');
       if (!head) return;
+      // Minimize toggle on the header button.
+      const minBtn = panel.querySelector('.hud-min');
+      if (minBtn) {
+        minBtn.addEventListener('click', () => {
+          const now = panel.classList.toggle('minimized');
+          minBtn.textContent = now ? '+' : '–';
+          savePanelState(panel);
+        });
+      }
+      // Resize grip in the bottom-right corner.
+      const grip = document.createElement('div');
+      grip.className = 'hud-resize';
+      grip.title = 'Drag to resize';
+      panel.appendChild(grip);
+      grip.addEventListener('pointerdown', (e) => {
+        if (window.innerWidth < 900) return; // stacked layout: no resizing
+        const container = document.querySelector('.sim-hud');
+        const crect = container.getBoundingClientRect();
+        const prect = panel.getBoundingClientRect();
+        const startW = parseInt(panel.style.width, 10) || panel.offsetWidth || prect.width;
+        const startH = parseInt(panel.style.height, 10) || panel.offsetHeight || prect.height;
+        const startX = e.clientX, startY = e.clientY;
+        const left = prect.left - crect.left, top = prect.top - crect.top;
+        e.preventDefault(); e.stopPropagation();
+        const move = (ev) => {
+          const w = Math.max(200, Math.min(startW + (ev.clientX - startX), crect.width - left - 4));
+          const h = Math.max(140, Math.min(startH + (ev.clientY - startY), crect.height - top - 4));
+          panel.style.width = w + 'px'; panel.style.height = h + 'px';
+        };
+        const up = () => {
+          document.removeEventListener('pointermove', move);
+          document.removeEventListener('pointerup', up);
+          savePanelState(panel);
+        };
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', up);
+      });
       head.addEventListener('pointerdown', (e) => {
         if (window.innerWidth < 900) return; // stacked layout: no dragging
+        if (e.target.closest('.hud-min') || e.target.closest('.hud-resize')) return;
         const container = document.querySelector('.sim-hud');
         const crect = container.getBoundingClientRect();
         const prect = panel.getBoundingClientRect();
@@ -526,11 +595,7 @@
           panel.classList.remove('dragging');
           document.removeEventListener('pointermove', move);
           document.removeEventListener('pointerup', up);
-          try {
-            const saved = JSON.parse(localStorage.getItem(PANEL_KEY)) || {};
-            saved[panel.dataset.panel] = { left: panel.style.left, top: panel.style.top };
-            localStorage.setItem(PANEL_KEY, JSON.stringify(saved));
-          } catch (err) { /* ignore */ }
+          savePanelState(panel);
         };
         document.addEventListener('pointermove', move);
         document.addEventListener('pointerup', up);
@@ -543,12 +608,16 @@
   function initSim() {
     attachCommandHistory($('sim-pl-input'), 'ocacc-sim-pl-history');
     initDraggables();
-    // Reset layout: forget saved panel positions and put every panel
-    // back to its default spot.
+    // Reset layout: forget saved panel positions, sizes and collapsed
+    // state, and put every panel back to its default spot.
     $('sim-layout-reset').onclick = () => {
       try { localStorage.removeItem(PANEL_KEY); } catch (e) { /* ignore */ }
       document.querySelectorAll('.hud-panel').forEach((p) => {
-        p.style.left = ''; p.style.top = ''; p.style.right = ''; p.style.bottom = ''; p.style.transform = '';
+        p.style.left = ''; p.style.top = ''; p.style.right = ''; p.style.bottom = '';
+        p.style.transform = ''; p.style.width = ''; p.style.height = '';
+        p.classList.remove('minimized');
+        const btn = p.querySelector('.hud-min');
+        if (btn) btn.textContent = '–';
       });
     };
     document.querySelectorAll('[data-diff]').forEach((btn) => {

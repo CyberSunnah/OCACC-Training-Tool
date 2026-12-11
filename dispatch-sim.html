@@ -33,7 +33,7 @@
     <p id="sim-status" class="sim-status-chip" aria-live="polite">Ready — pick a difficulty and press Start.</p>
 
     <section class="hud-panel" data-panel="controls" aria-label="Sim controls">
-      <div class="hud-head"><h2>Controls</h2><span class="hud-grip" title="Drag to move">≡</span></div>
+      <div class="hud-head"><h2>Controls</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><span class="hud-grip" title="Drag to move">≡</span></div>
       <div class="sim-diffs" role="group" aria-label="Difficulty">
         <button type="button" data-diff="easy" aria-pressed="true">Easy</button>
         <button type="button" data-diff="medium" aria-pressed="false">Medium</button>
@@ -49,7 +49,7 @@
     </section>
 
     <section class="hud-panel hud-powerline" data-panel="powerline" aria-label="PowerLine">
-      <div class="hud-head"><h2>PowerLine</h2><span class="hud-grip" title="Drag to move">≡</span></div>
+      <div class="hud-head"><h2>PowerLine</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><span class="hud-grip" title="Drag to move">≡</span></div>
       <form id="sim-pl-form">
         <label for="sim-pl-input">Assign / move a unit</label>
         <span class="pl-row">
@@ -64,7 +64,7 @@
     </section>
 
     <section class="hud-panel" data-panel="units" aria-label="Units queue">
-      <div class="hud-head"><h2>Units</h2><span class="hud-grip" title="Drag to move">≡</span></div>
+      <div class="hud-head"><h2>Units</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><span class="hud-grip" title="Drag to move">≡</span></div>
       <div class="hud-scroll">
         <table class="queue-table">
           <thead><tr><th>Unit</th><th>Status</th><th>Location</th></tr></thead>
@@ -74,7 +74,7 @@
     </section>
 
     <section class="hud-panel" data-panel="pending" aria-label="Pending queue">
-      <div class="hud-head"><h2>Pending</h2><span class="hud-grip" title="Drag to move">≡</span></div>
+      <div class="hud-head"><h2>Pending</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><span class="hud-grip" title="Drag to move">≡</span></div>
       <div class="hud-scroll">
         <table class="queue-table">
           <thead><tr><th>#</th><th>Priority</th><th>Address</th><th>Problem</th></tr></thead>
@@ -84,7 +84,7 @@
     </section>
 
     <section class="hud-panel" data-panel="assigned" aria-label="Assigned queue">
-      <div class="hud-head"><h2>Assigned</h2><span class="hud-grip" title="Drag to move">≡</span></div>
+      <div class="hud-head"><h2>Assigned</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><span class="hud-grip" title="Drag to move">≡</span></div>
       <div class="hud-scroll">
         <table class="queue-table">
           <thead><tr><th>#</th><th>Unit</th><th>Address</th><th>Problem</th></tr></thead>
@@ -101,13 +101,13 @@
     </section>
 
     <section class="hud-panel" data-panel="coverage" aria-label="Coverage">
-      <div class="hud-head"><h2>Coverage</h2><span class="hud-grip" title="Drag to move">≡</span></div>
+      <div class="hud-head"><h2>Coverage</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><span class="hud-grip" title="Drag to move">≡</span></div>
       <p id="sim-coverage" class="hint">No game running.</p>
       <ul id="sim-posts" class="plain"></ul>
     </section>
 
     <section class="hud-panel" data-panel="log" aria-label="Log and summary">
-      <div class="hud-head"><h2>Log</h2><span class="hud-grip" title="Drag to move">≡</span></div>
+      <div class="hud-head"><h2>Log</h2><button type="button" class="hud-min" title="Minimize panel" aria-label="Minimize panel">–</button><span class="hud-grip" title="Drag to move">≡</span></div>
       <pre class="log" id="sim-log" aria-label="Sim log"></pre>
       <h2>Summary</h2>
       <p id="sim-summary" class="hint">Start a game to see your score.</p>
