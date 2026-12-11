@@ -32,7 +32,7 @@
 
 (function () {
   'use strict';
-  const { $, shuffle, createMap, logLine, esc, findUnit } = window.OCACC;
+  const { $, shuffle, createMap, logLine, esc, findUnit, attachCommandHistory } = window.OCACC;
   const S = window.OCACC_SAMPLE;
   const GEO = window.OCACC_GEO || [];
 
@@ -464,8 +464,64 @@
     renderAll();
   }
 
+  // ---------- draggable HUD panels ----------
+  // Every floating panel moves by its header. Positions are saved in
+  // localStorage, so the layout stays where the dispatcher put it.
+  const PANEL_KEY = 'ocacc-sim-panels-v1';
+  function restorePanelPositions() {
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(PANEL_KEY)) || {}; } catch (e) { /* ignore */ }
+    document.querySelectorAll('.hud-panel').forEach((p) => {
+      const s = saved[p.dataset.panel];
+      if (!s) return;
+      p.style.left = s.left; p.style.top = s.top;
+      p.style.right = 'auto'; p.style.bottom = 'auto'; p.style.transform = 'none';
+    });
+  }
+  function initDraggables() {
+    restorePanelPositions();
+    document.querySelectorAll('.hud-panel').forEach((panel) => {
+      const head = panel.querySelector('.hud-head');
+      if (!head) return;
+      head.addEventListener('pointerdown', (e) => {
+        if (window.innerWidth < 900) return; // stacked layout: no dragging
+        const container = document.querySelector('.sim-hud');
+        const crect = container.getBoundingClientRect();
+        const prect = panel.getBoundingClientRect();
+        // Pin right/bottom-anchored panels to left/top once, so the
+        // drag math stays stable (also clears the PowerLine's centring).
+        panel.style.left = (prect.left - crect.left) + 'px';
+        panel.style.top = (prect.top - crect.top) + 'px';
+        panel.style.right = 'auto'; panel.style.bottom = 'auto'; panel.style.transform = 'none';
+        const dx = e.clientX - prect.left, dy = e.clientY - prect.top;
+        panel.classList.add('dragging');
+        const move = (ev) => {
+          let x = ev.clientX - crect.left - dx, y = ev.clientY - crect.top - dy;
+          x = Math.max(-prect.width + 60, Math.min(x, crect.width - 60));
+          y = Math.max(0, Math.min(y, crect.height - 40));
+          panel.style.left = x + 'px'; panel.style.top = y + 'px';
+        };
+        const up = () => {
+          panel.classList.remove('dragging');
+          document.removeEventListener('pointermove', move);
+          document.removeEventListener('pointerup', up);
+          try {
+            const saved = JSON.parse(localStorage.getItem(PANEL_KEY)) || {};
+            saved[panel.dataset.panel] = { left: panel.style.left, top: panel.style.top };
+            localStorage.setItem(PANEL_KEY, JSON.stringify(saved));
+          } catch (err) { /* ignore */ }
+        };
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', up);
+        e.preventDefault();
+      });
+    });
+  }
+
   // ---------- wiring ----------
   function initSim() {
+    attachCommandHistory($('sim-pl-input'), 'ocacc-sim-pl-history');
+    initDraggables();
     document.querySelectorAll('[data-diff]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (running) return;

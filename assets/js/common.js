@@ -101,6 +101,113 @@
     return units.find((u) => String(u.id).replace(/\D/g, '') === digits);
   }
 
+  /**
+   * Command history for a PowerLine input. Keeps the last 10 commands
+   * (per input, in localStorage), shown in a dropdown under the input.
+   * Open it with the ▾ button or the Down arrow key; Up/Down move
+   * through the list, Enter fills the input with the selected command,
+   * Escape closes it, clicking an entry fills the input. Every command
+   * submitted through the input's form is recorded automatically.
+   * Returns { record, list } for tests/debugging.
+   */
+  function attachCommandHistory(inputEl, storageKey) {
+    if (!inputEl || inputEl._historyAttached) return null;
+    inputEl._historyAttached = true;
+    const KEY = storageKey || ('ocacc-pl-history-' + (inputEl.id || 'pl'));
+    const MAX = 10;
+    const load = () => {
+      try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; }
+      catch (e) { return []; }
+    };
+    const save = (list) => {
+      try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); } catch (e) { /* storage unavailable */ }
+    };
+    let list = load();
+    let open = false, sel = -1;
+
+    // The input and its history button sit in one row; the dropdown
+    // hangs off that row. If the page already wrapped the input in a
+    // .pl-row, reuse it; otherwise build the row around the input.
+    let row = inputEl.closest('.pl-row');
+    if (!row) {
+      row = document.createElement('span');
+      row.className = 'pl-input-row';
+      inputEl.before(row);
+      row.appendChild(inputEl);
+      const form = inputEl.form;
+      if (form) {
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn && btn.parentElement === form) row.appendChild(btn);
+      }
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'pl-history-btn'; btn.textContent = '▾';
+    btn.setAttribute('aria-label', 'Command history');
+    btn.title = 'Command history — Down arrow';
+    inputEl.after(btn);
+    const drop = document.createElement('ul');
+    drop.className = 'pl-history hidden';
+    drop.setAttribute('role', 'listbox');
+    row.appendChild(drop);
+
+    function render() {
+      drop.innerHTML = list.length
+        ? list.map((c, i) => `<li role="option" data-i="${i}" class="${i === sel ? 'sel' : ''}">${esc(c)}</li>`).join('')
+        : '<li class="empty">No commands yet.</li>';
+    }
+    function openList() { open = true; sel = list.length ? 0 : -1; render(); drop.classList.remove('hidden'); }
+    function closeList() { open = false; sel = -1; drop.classList.add('hidden'); }
+    function toggleList() { open ? closeList() : openList(); }
+    function record(cmd) {
+      const c = String(cmd || '').trim();
+      if (!c) return;
+      if (list[0] === c) return; // skip consecutive duplicates
+      list = [c, ...list.filter((x) => x !== c)].slice(0, MAX);
+      save(list);
+      if (open) render();
+    }
+    // Record every command submitted through the input's form. This
+    // listener is registered before the page's own submit handler, so
+    // it reads the value before the page clears the input.
+    if (inputEl.form) {
+      inputEl.form.addEventListener('submit', () => record(inputEl.value));
+    }
+    btn.addEventListener('click', (e) => { e.stopPropagation(); toggleList(); inputEl.focus(); });
+    drop.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-i]');
+      if (!li) return;
+      inputEl.value = list[Number(li.dataset.i)];
+      closeList();
+      inputEl.focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (open && !row.contains(e.target)) closeList();
+    });
+    inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (!open) { openList(); return; }
+        sel = Math.min(sel + 1, list.length - 1);
+        render();
+      } else if (e.key === 'ArrowUp') {
+        if (!open) return;
+        e.preventDefault();
+        sel = Math.max(sel - 1, 0);
+        render();
+      } else if (e.key === 'Enter' && open && sel >= 0) {
+        // Pick the highlighted command into the input instead of
+        // submitting it — press Enter again to send it.
+        e.preventDefault();
+        inputEl.value = list[sel];
+        closeList();
+      } else if (e.key === 'Escape') {
+        closeList();
+      }
+    });
+    render();
+    return { record, get list() { return list.slice(); } };
+  }
+
   // Expose the helpers under one namespace so page scripts stay readable.
-  window.OCACC = { $, shuffle, sample, distanceKm, normalize, pointInPolygon, createMap, logLine, esc, findUnit };
+  window.OCACC = { $, shuffle, sample, distanceKm, normalize, pointInPolygon, createMap, logLine, esc, findUnit, attachCommandHistory };
 })();

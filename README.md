@@ -94,9 +94,14 @@ No secrets, no backend, no build command — the site is static files.
 ## Dispatch Sim
 
 `dispatch-sim.html` — press Start, get a random crew of PTU (BLS) / ATU
-(ALS) units, some at posts and some mobile to a post, then calls drop at
-random intervals, priorities, and places.
+(ALS) units at their bases (BSE), then calls drop at random intervals,
+priorities, and places.
 
+- **Layout:** full-map HUD — the map fills the whole area and every
+  panel floats on top of it: Controls, PowerLine (top centre), Units,
+  Pending, Assigned, Coverage, Log. Drag any panel by its header to
+  move it; positions are remembered. Narrow screens stack the panels
+  under a 45vh map instead.
 - **Difficulties:** Easy — 8 calls, 45–75s between calls, 6–8 units.
   Medium — 10 calls, 25–45s, 5–6 units. Hard — 12 calls, 10–25s, 4–5
   units, sometimes back to back.
@@ -120,6 +125,10 @@ random intervals, priorities, and places.
 - **Coverage:** `ENP <unit> <post>` moves an available unit to a post
   (OTKAN, OTBAR, OTORL, OTCEN, OTWST, OTVAN) — a post is covered while
   an available unit is there or mobile to it.
+- **PowerLine history:** every PowerLine (sim, CAD PL1–PL3, Incident
+  Fundamentals) keeps its last 10 commands. Click the ▾ button next
+  to the input or press Down arrow to see them; Up/Down move through
+  the list, Enter fills the input, Escape closes it.
 - **Notify targets** (seconds to notify a crew): Purple 60, Red 120,
   Orange 180, Yellow 240, Green 300. These are training targets, not
   policy. MPDS (Medical Priority Dispatch System) colour priorities have

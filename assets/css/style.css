@@ -174,9 +174,9 @@ th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-
 footer { max-width: 1280px; margin: 0 auto; padding: 8px 16px 24px; color: var(--muted); font-size: 0.82rem; }
 footer a { color: var(--muted); }
 kbd { background: #eef2f5; color: var(--ink); padding: 1px 6px; border-radius: 4px; font-size: 0.8rem; border: 1px solid var(--line); }
-/* --- Dispatch Sim: floating-UI layout (echoes the geo trainer) ------ */
-/* Dark shell, map on about half the screen, floating cards on the other
- * half: PowerLine above, then Units / Pending / Assigned queues. */
+/* --- Dispatch Sim: full-map HUD layout ------------------------------- */
+/* Dark shell, map fills the whole area, every panel floats on top of it
+ * and can be dragged by its header (positions are remembered). */
 body[data-sim="dispatch"] {
   display: flex; flex-direction: column; height: 100dvh;
   background: #1a1e24; color: #e1e6ed; overflow: hidden;
@@ -184,38 +184,43 @@ body[data-sim="dispatch"] {
 body[data-sim="dispatch"] .site-header { flex: none; }
 body[data-sim="dispatch"] footer { flex: none; max-width: none; padding: 6px 16px 10px; color: #8b949e; }
 body[data-sim="dispatch"] footer a { color: #8b949e; }
-.sim-main {
-  flex: 1; min-height: 0; max-width: none; margin: 0;
-  display: flex; gap: 12px; padding: 12px;
-}
-.sim-map-wrap {
-  position: relative; flex: 1 1 50%; min-width: 0;
-  border-radius: 12px; overflow: hidden;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}
-.sim-map-wrap .map { height: 100%; border: none; border-radius: 0; }
+.sim-hud { position: relative; flex: 1; min-height: 0; max-width: none; margin: 0; padding: 0; }
+.sim-hud .map { position: absolute; inset: 0; height: 100%; border: none; border-radius: 0; }
 .sim-status-chip {
   position: absolute; top: 12px; left: 12px; z-index: 1001; margin: 0;
   padding: 6px 10px; border-radius: 8px; font-size: 0.85rem;
   background: rgba(15, 34, 51, 0.92); color: #dbe7ef;
   border: 1px solid #373e47; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
-.sim-side {
-  flex: 1 1 50%; min-width: 0; overflow-y: auto;
-  display: flex; flex-direction: column; gap: 10px; padding-right: 2px;
+.hud-panel {
+  position: absolute; z-index: 1002; width: 300px;
+  background: rgba(34, 39, 46, 0.96); border: 1px solid #373e47; border-radius: 12px;
+  padding: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
 }
-.sim-card {
-  background: #22272e; border: 1px solid #373e47; border-radius: 12px;
-  padding: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+.hud-panel.dragging { z-index: 1010; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6); }
+.hud-head {
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none;
+  margin: -4px -4px 8px; padding: 4px;
 }
-.sim-card h2 {
+.hud-head:active { cursor: grabbing; }
+.hud-head h2 {
   font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.8px;
-  color: #58a6ff; border-bottom: none; padding-bottom: 0; margin-bottom: 8px;
+  color: #58a6ff; border-bottom: none; padding-bottom: 0; margin: 0;
 }
-.sim-card h3 {
+.hud-grip { color: #8b949e; font-size: 1rem; line-height: 1; letter-spacing: 1px; }
+.hud-panel h3 {
   font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.6px;
   color: #8b949e; margin: 12px 0 4px;
 }
+.hud-panel[data-panel="controls"] { top: 56px; left: 12px; }
+.hud-panel[data-panel="units"] { top: 236px; left: 12px; }
+.hud-panel[data-panel="powerline"] { top: 12px; left: 50%; transform: translateX(-50%); width: 480px; }
+.hud-panel[data-panel="pending"] { top: 12px; right: 12px; width: 320px; }
+.hud-panel[data-panel="assigned"] { bottom: 12px; right: 12px; width: 320px; }
+.hud-panel[data-panel="coverage"] { bottom: 12px; left: 12px; }
+.hud-panel[data-panel="log"] { bottom: 12px; left: 324px; width: 380px; }
+.hud-scroll { max-height: 30vh; overflow-y: auto; }
 body[data-sim="dispatch"] .hint, body[data-sim="dispatch"] .ref,
 body[data-sim="dispatch"] label { color: #8b949e; }
 body[data-sim="dispatch"] .ref { font-size: 0.78rem; }
@@ -229,16 +234,39 @@ body[data-sim="dispatch"] th { color: #8b949e; }
 body[data-sim="dispatch"] th, body[data-sim="dispatch"] td { border-bottom-color: #373e47; }
 body[data-sim="dispatch"] ul.plain li { border-bottom-color: #373e47; }
 body[data-sim="dispatch"] .muted-list { color: #8b949e; font-size: 0.85rem; }
-body[data-sim="dispatch"] .log { background: #161b22; border: 1px solid #30363d; }
-body[data-sim="dispatch"] #sim-pl-form { display: flex; gap: 8px; align-items: end; }
-body[data-sim="dispatch"] #sim-pl-form label { flex: 1 1 auto; margin: 0; }
-body[data-sim="dispatch"] #sim-pl-form button { margin: 0; flex: none; }
+body[data-sim="dispatch"] .log { background: #161b22; border: 1px solid #30363d; height: 130px; }
 @media (max-width: 900px) {
   body[data-sim="dispatch"] { height: auto; overflow: visible; }
-  .sim-main { flex-direction: column; }
-  .sim-map-wrap { flex: none; height: 45vh; min-height: 320px; }
-  .sim-side { overflow-y: visible; }
+  .sim-hud { display: block; overflow-y: visible; }
+  .sim-hud .map { position: relative; height: 45vh; min-height: 320px; }
+  .hud-panel { position: static; width: auto; transform: none !important; margin: 10px 12px; }
+  .hud-scroll { max-height: none; }
 }
+
+/* --- PowerLine command history ---------------------------------------- */
+/* Last 10 commands per PowerLine, in a dropdown under the input. */
+.pl-row, .pl-input-row { position: relative; display: flex; gap: 6px; align-items: stretch; width: 100%; }
+.pl-row input[type="text"], .pl-input-row input[type="text"] { flex: 1; min-width: 0; }
+.pl-history-btn {
+  flex: none; margin: 0; padding: 6px 10px;
+  background: #fff; color: var(--accent); border: 1px solid var(--line); border-radius: 6px;
+}
+.pl-history {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1500;
+  margin: 0; padding: 4px; list-style: none;
+  background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); max-height: 220px; overflow-y: auto;
+}
+.pl-history li {
+  padding: 6px 8px; border-radius: 5px; cursor: pointer;
+  font-family: ui-monospace, Consolas, monospace; font-size: 0.85rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.pl-history li:hover, .pl-history li.sel { background: var(--accent-soft); }
+.pl-history li.empty { color: var(--muted); cursor: default; }
+body[data-sim="dispatch"] .pl-history { background: #1c2128; color: #f0f6fc; border-color: #444c56; }
+body[data-sim="dispatch"] .pl-history li:hover, body[data-sim="dispatch"] .pl-history li.sel { background: #2d333b; }
+body[data-sim="dispatch"] .pl-history-btn { background: #2d333b; color: #c9d1d9; border-color: #444c56; }
 
 ul { margin: 6px 0; padding-left: 20px; }
 ul.plain { list-style: none; padding-left: 0; }

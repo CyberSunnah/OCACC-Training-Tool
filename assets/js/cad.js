@@ -249,6 +249,10 @@
     });
 
     // ---------- wire up the three PowerLines ----------
+    // Each PowerLine keeps its last 10 commands (▾ button or Down arrow).
+    ['1', '2', '3'].forEach((n) => {
+      window.OCACC.attachCommandHistory($(`cad-pl${n}-input`), `ocacc-cad-pl${n}-history`);
+    });
     ['1', '2', '3'].forEach((n) => {
       $(`cad-pl${n}-form`).addEventListener('submit', (e) => {
         e.preventDefault();
