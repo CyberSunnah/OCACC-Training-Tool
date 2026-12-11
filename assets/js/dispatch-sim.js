@@ -125,9 +125,9 @@
       return `<li>${priChip(c)} <strong>#${esc(c.id)}</strong> — ${esc(c.address)} · ${esc(c.code)} · ` +
         `${c.status === 'Pending' ? `${age}s${late ? ' — LATE' : ` / ${target}s`}` : `${esc(c.status)} · notified in ${c.notifySec}s${c.late ? ' (late)' : ''}${c.destination ? ` → ${esc(c.destination)}, CTAS ${c.ctas}` : ''}${c.outcome ? ` · ${esc(c.outcome)}` : ''}${onScene ? ' · On scene — ARR needed' : ''}`}</li>`;
     };
-    $('sim-calls').innerHTML =
-      pending.map(callLine).join('') + assigned.map(callLine).join('') + done.map(callLine).join('') ||
-      '<li>No calls yet.</li>';
+    $('sim-pending').innerHTML = pending.map(callLine).join('') || '<li>No pending calls.</li>';
+    $('sim-assigned').innerHTML = assigned.map(callLine).join('') || '<li>No units on calls.</li>';
+    $('sim-done').innerHTML = done.map(callLine).join('') || '<li>Nothing completed yet.</li>';
     // Coverage: a post is covered if an available unit is there or mobile to it.
     const covered = POSTS.filter((p) => units.some((u) =>
       (AVAILABLE.includes(u.status) || u.status === 'MOBILE') && u.post === p.code)).length;

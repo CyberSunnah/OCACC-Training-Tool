@@ -26,11 +26,16 @@
     </nav>
   </header>
 
-  <main>
-    <p id="sim-status" class="statusbar" aria-live="polite">Ready — pick a difficulty and press Start.</p>
+  <main class="sim-main">
+    <!-- Map takes about half the screen; the status floats over it. -->
+    <section class="sim-map-wrap" aria-label="Sim map">
+      <div id="sim-map" class="map" role="application" aria-label="Dispatch sim map"></div>
+      <p id="sim-status" class="sim-status-chip" aria-live="polite">Ready — pick a difficulty and press Start.</p>
+    </section>
 
-    <div class="grid grid-cad">
-      <section class="pane" aria-label="Sim controls">
+    <!-- Queues and controls float as cards on the other half. -->
+    <div class="sim-side">
+      <section class="sim-card" aria-label="Sim controls">
         <h2>Controls</h2>
         <div class="sim-diffs" role="group" aria-label="Difficulty">
           <button type="button" data-diff="easy" aria-pressed="true">Easy</button>
@@ -43,7 +48,10 @@
           <button type="button" id="sim-stop" class="secondary" disabled>Stop</button>
           <button type="button" id="sim-reset" class="secondary">Reset</button>
         </div>
-        <h3>PowerLine</h3>
+      </section>
+
+      <section class="sim-card" aria-label="PowerLine">
+        <h2>PowerLine</h2>
         <form id="sim-pl-form">
           <label for="sim-pl-input">Assign / move a unit</label>
           <input type="text" id="sim-pl-input" placeholder="NTF 4115 801" autocomplete="off">
@@ -53,20 +61,9 @@
         <p class="ref">NTF &lt;unit&gt; &lt;call&gt; · ENR / ARR / DPT / ARD / TOC / AVA / BSE &lt;unit&gt; · ENP &lt;unit&gt; &lt;post&gt; · CAN &lt;unit&gt; cc / cx</p>
         <p class="ref">DPT: DPT &lt;unit&gt; /civ,,,,2,2 — hospital / CTAS. Hospitals: /civ /gen /mft /cheo /qch.</p>
         <p class="ref">F12 focuses the PowerLine.</p>
-        <h3>Coverage</h3>
-        <p id="sim-coverage" class="hint">No game running.</p>
-        <ul id="sim-posts" class="plain"></ul>
-        <h3>Targets</h3>
-        <p class="hint">Notify the crew within: Purple 60s · Red 120s · Orange 180s · Yellow 240s · Green 300s. MPDS colour priorities, in use at OCACC since April 10, 2024, replacing Code 1–4: Purple immediate life-threatening, Red potentially life-threatening, Orange urgent, Yellow non-urgent, Green non-urgent, may be deferred. These targets are training targets, not policy.</p>
-        <pre class="log" id="sim-log" aria-label="Sim log"></pre>
       </section>
 
-      <section class="pane" aria-label="Sim map">
-        <h2>Map</h2>
-        <div id="sim-map" class="map" role="application" aria-label="Dispatch sim map"></div>
-      </section>
-
-      <section class="pane" aria-label="Units and calls">
+      <section class="sim-card" aria-label="Units queue">
         <h2>Units</h2>
         <div class="table-wrap">
           <table>
@@ -74,10 +71,32 @@
             <tbody id="sim-units"></tbody>
           </table>
         </div>
-        <h2 style="margin-top:12px">Calls</h2>
-        <ul id="sim-calls" class="plain"></ul>
+      </section>
+
+      <section class="sim-card" aria-label="Pending queue">
+        <h2>Pending</h2>
+        <ul id="sim-pending" class="plain"></ul>
+      </section>
+
+      <section class="sim-card" aria-label="Assigned queue">
+        <h2>Assigned</h2>
+        <ul id="sim-assigned" class="plain"></ul>
+        <h3>Completed</h3>
+        <ul id="sim-done" class="plain muted-list"></ul>
+      </section>
+
+      <section class="sim-card" aria-label="Coverage">
+        <h2>Coverage</h2>
+        <p id="sim-coverage" class="hint">No game running.</p>
+        <ul id="sim-posts" class="plain"></ul>
+      </section>
+
+      <section class="sim-card" aria-label="Log and summary">
+        <h2>Log</h2>
+        <pre class="log" id="sim-log" aria-label="Sim log"></pre>
         <h2>Summary</h2>
         <p id="sim-summary" class="hint">Start a game to see your score.</p>
+        <p class="hint">Notify the crew within: Purple 60s · Red 120s · Orange 180s · Yellow 240s · Green 300s. MPDS colour priorities, in use at OCACC since April 10, 2024, replacing Code 1–4: Purple immediate life-threatening, Red potentially life-threatening, Orange urgent, Yellow non-urgent, Green non-urgent, may be deferred. These targets are training targets, not policy.</p>
       </section>
     </div>
   </main>
