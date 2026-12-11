@@ -70,7 +70,7 @@
       $('f-score').textContent = `Correct: ${correct} · Mistakes: ${mistakes}`;
     };
 
-    // PowerLine history: last 10 commands (▾ button or Down arrow).
+    // PowerLine history: last 10 commands (v button or Down arrow).
     window.OCACC.attachCommandHistory($('f-pl-input'), 'ocacc-fund-pl-history');
     $('f-pl-form').addEventListener('submit', (e) => {
       e.preventDefault();

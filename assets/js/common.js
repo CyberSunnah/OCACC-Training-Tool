@@ -104,7 +104,7 @@
   /**
    * Command history for a PowerLine input. Keeps the last 10 commands
    * (per input, in localStorage), shown in a dropdown under the input.
-   * Open it with the ▾ button or the Down arrow key; Up/Down move
+   * Open it with the v button or the Down arrow key; Up/Down move
    * through the list, Enter fills the input with the selected command,
    * Escape closes it, clicking an entry fills the input. Every command
    * submitted through the input's form is recorded automatically.
@@ -141,7 +141,7 @@
       }
     }
     const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'pl-history-btn'; btn.textContent = '▾';
+    btn.type = 'button'; btn.className = 'pl-history-btn'; btn.textContent = 'v';
     btn.setAttribute('aria-label', 'Command history');
     btn.title = 'Command history — Down arrow';
     inputEl.after(btn);

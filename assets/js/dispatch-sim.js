@@ -496,8 +496,10 @@
         const dx = e.clientX - prect.left, dy = e.clientY - prect.top;
         panel.classList.add('dragging');
         const move = (ev) => {
+          // Keep the whole panel on screen — it can never be dragged
+          // somewhere it can't be reached again.
           let x = ev.clientX - crect.left - dx, y = ev.clientY - crect.top - dy;
-          x = Math.max(-prect.width + 60, Math.min(x, crect.width - 60));
+          x = Math.max(0, Math.min(x, crect.width - prect.width));
           y = Math.max(0, Math.min(y, crect.height - 40));
           panel.style.left = x + 'px'; panel.style.top = y + 'px';
         };
@@ -522,6 +524,14 @@
   function initSim() {
     attachCommandHistory($('sim-pl-input'), 'ocacc-sim-pl-history');
     initDraggables();
+    // Reset layout: forget saved panel positions and put every panel
+    // back to its default spot.
+    $('sim-layout-reset').onclick = () => {
+      try { localStorage.removeItem(PANEL_KEY); } catch (e) { /* ignore */ }
+      document.querySelectorAll('.hud-panel').forEach((p) => {
+        p.style.left = ''; p.style.top = ''; p.style.right = ''; p.style.bottom = ''; p.style.transform = '';
+      });
+    };
     document.querySelectorAll('[data-diff]').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (running) return;
