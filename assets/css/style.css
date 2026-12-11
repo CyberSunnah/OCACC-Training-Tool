@@ -152,6 +152,16 @@ th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-
 .pri-green { background: #1e8449; color: #fff; }
 .pri-legend { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0 0; }
 .pri-legend .pri { margin-right: 0; }
+/* Dispatch Sim: post markers and difficulty buttons. */
+.map-post {
+  transform: translate(-50%, -50%); background: #0f2a44; color: #fff;
+  border: 2px solid #fff; border-radius: 4px; padding: 2px 6px;
+  font-size: 11px; font-weight: 700; white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.sim-diffs { display: flex; gap: 6px; margin-bottom: 8px; }
+.sim-diffs button { margin: 0; }
+.sim-diffs button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); }
 .log {
   background: var(--navy); color: #cfe3ef; font-family: ui-monospace, Consolas, monospace;
   font-size: 0.82rem; border-radius: 6px; padding: 10px; height: 160px;

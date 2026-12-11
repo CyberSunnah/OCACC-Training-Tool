@@ -20,6 +20,7 @@ data stored only in the browser for the session.
 | `cad/incident.html` | Multi-pane simulated CAD — Ottawa |
 | `cad/regional.html` | Multi-pane simulated CAD — SDG & Prescott-Russell |
 | `cad/alpha.html` | Multi-pane simulated CAD — Ottawa wards |
+| `dispatch-sim.html` | Dispatch Sim: timed assignment game — random units at posts / mobile to posts, calls drop at random intervals, priorities, and places; coverage per post |
 
 Every simulated CAD page has 3 PowerLines, Units / Pending / Low Acuity
 panes, Assigned / SCAD / CALLTAKER tabs, a Leaflet map, scenario buttons,
@@ -90,11 +91,43 @@ No secrets, no backend, no build command — the site is static files.
   stacked layout should get one live look before showing the training team.
   The CSS breakpoints are in place (`@media 1100px / 900px / 560px`).
 
+## Dispatch Sim
+
+`dispatch-sim.html` — press Start, get a random crew of PTU (BLS) / ATU
+(ALS) units, some at posts and some mobile to a post, then calls drop at
+random intervals, priorities, and places.
+
+- **Difficulties:** Easy — 8 calls, 45–75s between calls, 6–8 units.
+  Medium — 10 calls, 25–45s, 5–6 units. Hard — 12 calls, 10–25s, 4–5
+  units, sometimes back to back.
+- **Assign:** `NTF <unit> <call>` (numbers only work, e.g. `NTF 4115 801`).
+  **Coverage:** `ENP <unit> <post>` moves an available unit to a post
+  (KAN, BAR, ORL, CEN, WST, VAN) — a post is covered while an available
+  unit is there or mobile to it. **Clear:** `TOC <unit>`.
+- **Notify targets** (seconds to notify a crew): Purple 60, Red 120,
+  Orange 180, Yellow 240, Green 300. The Code 4 figure is the published
+  Ottawa standard — call answered to crew notified within 120s at the
+  90th percentile, prioritized to the assigner within 45s
+  (Ottawa Paramedic Service / PPAO, public). The other targets are
+  training targets, not policy. No internal dispatch policy documents
+  were found in the workspace — if Ibrahim has them, the targets can be
+  corrected to match. For reference, the published response-time
+  standards (crew notified to on scene, CTAS, 75% target) are: 1: 8 min,
+  2: 10, 3: 15, 4: 20, 5: 25, sudden cardiac arrest 6 min. Ontario
+  dispatch response time is measured from call receipt until a dispatcher
+  advises an ambulance service to send an ambulance; CACCs are expected
+  to dispatch within 2 minutes of receiving an emergency call.
+- **Score:** on-time vs late vs missed by priority, average notify time,
+  average post coverage, level-zero seconds, grade S/A/B/C.
+
 ## Later
 
-- **Randomized dispatcher events** (planned, not built yet): randomized
-  training events for dispatcher training — random addresses, priorities,
-  and incident types. To be looked at when Ibrahim starts dispatch training.
+- **Randomized dispatcher events** (Alpha CAD, built 2026-12-11): the
+  "Random incidents" button creates 6 incidents at random Ottawa places
+  with random complaints and random priorities (Purple > Red > Orange >
+  Yellow > Green, always at least one Purple and one Red); pending lists
+  sort highest-first, map markers are coloured by priority, and
+  reassigning a unit sends its old incident back to Pending.
 - **Expand the simulated CAD:** more scenarios, timed calls, scoring per
   scenario, PPS audio once a file exists.
 - Bring the finished tool to the training team for new dispatchers
