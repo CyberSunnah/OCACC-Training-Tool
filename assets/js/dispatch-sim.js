@@ -1,12 +1,15 @@
 // OCACC Training Tool — Dispatch Sim game
 // A timed assignment-practice game: Start deals a random set of units
-// (some at posts, some mobile to a post), then drops calls at random
-// intervals, random places and random priorities. The dispatcher assigns
-// units with the PowerLine (NTF <unit> <call>), drives them through the
-// call lifecycle (ENR → ARR → DPT → ARD → TOC → AVA), moves spare units
-// to posts to keep coverage (ENP <unit> <post>), and can put a unit at
-// base (BSE <unit>). Score = how fast each priority was notified vs
-// its target.
+// at their bases (BSE), then drops calls at random intervals, random
+// places and random priorities. The dispatcher assigns units with the
+// PowerLine (NTF <unit> <call>). The crew then radios in: they book
+// mobile (ENR) a few seconds after NTF and arrive on scene after a
+// travel time — the dispatcher has to ARR them. After time on scene
+// the crew is ready to clear: CAN <unit> cc (call canceled) or
+// CAN <unit> cx (refused), or transport with DPT <unit> /civ,,,,2,2
+// (hospital / CTAS) then ARD and TOC. The sim never names the next
+// step — the dispatcher has to know the lifecycle. Score = how fast
+// each priority was notified vs its target.
 //
 // Lifecycle (from the colleague tool's StatusDrill, reference only):
 // AVA → NTF → ENR → (STG) → ARR → (PTC) → DPT → ARD → TOC → AVA.
@@ -34,14 +37,15 @@
   const GEO = window.OCACC_GEO || [];
 
   // ---------- static game data ----------
-  // Six Ottawa posts, one per sector. Post codes are what ENP takes.
+  // Six Ottawa posts, one per sector. Post codes are OT + the first
+  // three letters of the place (OTKAN, OTBAR, …). Codes are what ENP takes.
   const POSTS = [
-    { code: 'KAN', name: 'Kanata', place: 'Kanata' },
-    { code: 'BAR', name: 'Barrhaven', place: 'Barrhaven' },
-    { code: 'ORL', name: 'Orléans', place: 'Orléans' },
-    { code: 'CEN', name: 'Centretown', place: 'Centretown' },
-    { code: 'WST', name: 'Westboro', place: 'Westboro' },
-    { code: 'VAN', name: 'Vanier', place: 'Vanier' }
+    { code: 'OTKAN', name: 'Kanata', place: 'Kanata' },
+    { code: 'OTBAR', name: 'Barrhaven', place: 'Barrhaven' },
+    { code: 'OTORL', name: 'Orléans', place: 'Orléans' },
+    { code: 'OTCEN', name: 'Centretown', place: 'Centretown' },
+    { code: 'OTWST', name: 'Westboro', place: 'Westboro' },
+    { code: 'OTVAN', name: 'Vanier', place: 'Vanier' }
   ];
   // Seconds to notify a crew, by priority (see header note).
   const TARGETS = { Purple: 60, Red: 120, Orange: 180, Yellow: 240, Green: 300 };
@@ -55,6 +59,8 @@
   const NEXT_STATUS = { NTF: 'ENR', ENR: 'ARR', ARR: 'DPT', DPT: 'ARD', ARD: 'TOC' };
   const AVAILABLE = ['AVA', 'BSE'];
   const BUSY = ['NTF', 'ENR', 'ARR', 'DPT', 'ARD'];
+  // Hospitals for DPT: /civ, /gen, /mft, /cheo, /qch.
+  const HOSPITALS = { CIV: 'Civic', GEN: 'General', MFT: 'Montfort', CHEO: "CHEO Children's", QCH: 'Queensway Carleton' };
   const DIFF_NOTES = {
     easy: 'Easy: 8 calls, 45–75s between calls.',
     medium: 'Medium: 10 calls, 25–45s between calls.',
@@ -98,7 +104,7 @@
   // Stats for the end-of-game summary.
   let stats = null;
   function freshStats() {
-    return { notified: [], late: 0, onTime: 0, coverageSamples: [], levelZeroSec: 0, missed: 0 };
+    return { notified: [], late: 0, onTime: 0, coverageSamples: [], levelZeroSec: 0, missed: 0, canceled: 0, refused: 0 };
   }
 
   // ---------- rendering ----------
@@ -113,8 +119,11 @@
       const age = clock - c.createdAt;
       const target = TARGETS[c.priority];
       const late = c.status === 'Pending' && age > target;
+      // A crew on scene shows up here so the dispatcher knows to ARR it.
+      const onScene = c.status === 'Assigned' && c.unit &&
+        (() => { const u = units.find((x) => x.id === c.unit); return u && u.onScene && u.status === 'ENR'; })();
       return `<li>${priChip(c)} <strong>#${esc(c.id)}</strong> — ${esc(c.address)} · ${esc(c.code)} · ` +
-        `${c.status === 'Pending' ? `${age}s${late ? ' — LATE' : ` / ${target}s`}` : `${esc(c.status)} · notified in ${c.notifySec}s${c.late ? ' (late)' : ''}`}</li>`;
+        `${c.status === 'Pending' ? `${age}s${late ? ' — LATE' : ` / ${target}s`}` : `${esc(c.status)} · notified in ${c.notifySec}s${c.late ? ' (late)' : ''}${c.destination ? ` → ${esc(c.destination)}, CTAS ${c.ctas}` : ''}${c.outcome ? ` · ${esc(c.outcome)}` : ''}${onScene ? ' · On scene — ARR needed' : ''}`}</li>`;
     };
     $('sim-calls').innerHTML =
       pending.map(callLine).join('') + assigned.map(callLine).join('') + done.map(callLine).join('') ||
@@ -196,15 +205,15 @@
   function startGame() {
     const d = DIFFS[difficulty];
     const n = randInt(d.units[0], d.units[1]);
-    // Random units: PTU/ATU mix, numbers 4101–4199, most at a post,
-    // the rest mobile to a post (they arrive ~20s in).
+    // Random units: PTU/ATU mix, numbers 4101–4199, all starting at
+    // their base in BSE status (at base, still available).
     const numbers = shuffle(Array.from({ length: 99 }, (_, i) => 4101 + i)).slice(0, n);
     units = numbers.map((num, idx) => {
       const post = POSTS[idx % POSTS.length];
-      const mobile = Math.random() < 0.3;
       return {
-        id: `${idx % 2 === 0 ? 'PTU' : 'ATU'}-${num}`, status: mobile ? 'MOBILE' : 'AVA',
-        post: post.code, call: null, arriveAt: mobile ? randInt(15, 30) : null
+        id: `${idx % 2 === 0 ? 'PTU' : 'ATU'}-${num}`, status: 'BSE',
+        post: post.code, call: null, arriveAt: null,
+        mobileAt: null, travelSec: null, arriveAtScene: null, onScene: false, clearAt: null, clearPrompted: false
       };
     });
     calls = []; nextCallId = 801; callsDropped = 0; callsTotal = d.calls;
@@ -215,7 +224,7 @@
     $('sim-stop').disabled = false;
     $('sim-summary').textContent = 'Game running — assign units as calls drop.';
     $('sim-log').textContent = '';
-    logLine($('sim-log'), `${d.label} game started: ${units.length} units, ${callsTotal} calls coming.`);
+    logLine($('sim-log'), `${d.label} game started: ${units.length} units at bases (BSE), ${callsTotal} calls coming.`);
     dropCall(); // first call drops immediately
     timer = setInterval(tick, 1000);
     renderAll();
@@ -224,11 +233,29 @@
   function tick() {
     if (!running) return;
     clock++;
-    // Mobile units arrive at their post.
+    // Mobile units arrive at their post (back to base).
+    // Crews radio in their own status changes: a notified crew books
+    // mobile (ENR) a few seconds after NTF, then arrives on scene
+    // after its travel time — the dispatcher has to ARR it from there.
     units.forEach((u) => {
       if (u.status === 'MOBILE' && u.arriveAt !== null && clock >= u.arriveAt) {
-        u.status = 'AVA'; u.arriveAt = null;
-        logLine($('sim-log'), `${u.id} arrived at post ${u.post}.`);
+        u.status = 'BSE'; u.arriveAt = null;
+        logLine($('sim-log'), `${u.id} arrived at post ${u.post} (BSE).`);
+      }
+      if (u.status === 'NTF' && u.mobileAt !== null && clock >= u.mobileAt) {
+        u.mobileAt = null;
+        u.status = 'ENR';
+        u.arriveAtScene = clock + (u.travelSec || randInt(20, 45));
+        logLine($('sim-log'), `Crew radios: ${u.id} mobile to #${u.call}.`);
+      }
+      if (u.status === 'ENR' && u.arriveAtScene !== null && clock >= u.arriveAtScene) {
+        u.arriveAtScene = null;
+        u.onScene = true;
+        logLine($('sim-log'), `Crew on scene #${u.call} — ARR ${u.id}.`);
+      }
+      if (u.status === 'ARR' && u.clearAt !== null && clock >= u.clearAt && !u.clearPrompted) {
+        u.clearPrompted = true;
+        logLine($('sim-log'), `Crew ready to clear #${u.call} — CAN ${u.id.replace(/\D/g, '')} cc (call canceled) / cx (refused), or DPT to transport.`);
       }
     });
     // Coverage + level-zero sampling, once a second.
@@ -275,9 +302,9 @@
     $('sim-summary').textContent =
       `${stopped ? 'Stopped' : 'Game over'} — Grade ${grade}. ` +
       `Calls: ${callsTotal} · Notified on time: ${stats.onTime}/${notified.length} (${onTimePct}%) · ` +
-      `Late: ${stats.late} · Missed: ${stats.missed} · Avg notify: ${avg}s · ` +
+      `Late: ${stats.late} · Missed: ${stats.missed} · Canceled: ${stats.canceled} · Refused: ${stats.refused} · Avg notify: ${avg}s · ` +
       `Coverage: ${cov}% of posts covered on average · Level zero: ${stats.levelZeroSec}s.`;
-    logLine($('sim-log'), `Game over — Grade ${grade}. On time ${stats.onTime}/${notified.length}, late ${stats.late}, missed ${stats.missed}, avg notify ${avg}s, coverage ${cov}%, level zero ${stats.levelZeroSec}s.`);
+    logLine($('sim-log'), `Game over — Grade ${grade}. On time ${stats.onTime}/${notified.length}, late ${stats.late}, missed ${stats.missed}, canceled ${stats.canceled}, refused ${stats.refused}, avg notify ${avg}s, coverage ${cov}%, level zero ${stats.levelZeroSec}s.`);
     renderAll();
   }
 
@@ -322,6 +349,11 @@
         call.status = 'Assigned'; call.unit = unit.id; call.notifySec = notifySec;
         call.late = notifySec > target;
         unit.status = 'NTF'; unit.call = call.id;
+        // Crew radios: they book mobile (ENR) a few seconds after NTF,
+        // then arrive on scene after their travel time.
+        unit.mobileAt = clock + randInt(3, 8);
+        unit.travelSec = randInt(20, 45);
+        unit.arriveAtScene = null; unit.onScene = false; unit.clearAt = null; unit.clearPrompted = false;
         stats.notified.push(notifySec);
         if (call.late) stats.late++; else stats.onTime++;
         msg = `${unit.id} notified for #${call.id} (${call.priority}) in ${notifySec}s` +
@@ -329,19 +361,44 @@
       }
     } else if (['ENR', 'ARR', 'DPT', 'ARD'].includes(cmd)) {
       // Lifecycle steps, in order: NTF → ENR → ARR → DPT → ARD → TOC.
-      // Each command moves the unit one step; the wrong step is an
-      // error that names the step the unit actually needs next.
+      // The sim never names the next step — the dispatcher has to know
+      // the order. A wrong step is an error, without saying what follows.
       if (!unit) { ok = false; msg = `Unit ${esc(parts[1] || '')} is not in this game.`; }
       else if (!unit.call) { ok = false; msg = `${unit.id} is not on a call — NTF it on a call first.`; }
       else if (NEXT_STATUS[unit.status] !== cmd) {
         ok = false;
-        msg = unit.status === 'TOC' || unit.status === 'AVA' || unit.status === 'BSE'
-          ? `${unit.id} is ${unit.status} — it has no next lifecycle step.`
-          : `${unit.id} is ${unit.status} — next step is ${NEXT_STATUS[unit.status]}.`;
+        msg = `${unit.id} is ${unit.status} — ${cmd} doesn't follow.`;
+      } else if (cmd === 'DPT') {
+        // DPT <unit> /<hospital>,,,,<ctas>,<n> — depart to a hospital
+        // on a CTAS, e.g. DPT 4115 /civ,,,,2,2 (Civic, CTAS 2). The
+        // hospital codes are CIV, GEN, MFT, CHEO, QCH. The number
+        // after the CTAS is passed through as given.
+        const arg = parts[2] || '';
+        const dest = arg.replace(/^\//, '').split(',')[0].toUpperCase();
+        const nums = arg.split(',').slice(1).map((x) => x.trim()).filter((x) => x !== '');
+        const ctas = parseInt(nums[0], 10);
+        if (!HOSPITALS[dest]) { ok = false; msg = `DPT needs a hospital: /civ, /gen, /mft, /cheo or /qch. E.g. DPT ${unit.id.replace(/\D/g, '')} /civ,,,,2,2.`; }
+        else if (![1, 2, 3, 4, 5].includes(ctas)) { ok = false; msg = `DPT needs a CTAS 1–5, e.g. DPT ${unit.id.replace(/\D/g, '')} /civ,,,,2,2.`; }
+        else {
+          const call = calls.find((c) => c.id === unit.call);
+          if (call) { call.destination = HOSPITALS[dest]; call.ctas = ctas; }
+          unit.status = 'DPT';
+          msg = `${unit.id}: DPT on #${unit.call} → ${HOSPITALS[dest]}, CTAS ${ctas}.`;
+        }
       } else {
+        if (cmd === 'ENR') {
+          // Dispatcher books mobile before the crew radios it: same
+          // travel time, crew arrival still follows.
+          unit.mobileAt = null;
+          unit.arriveAtScene = clock + (unit.travelSec || randInt(20, 45));
+        }
+        if (cmd === 'ARR') {
+          unit.onScene = false;
+          unit.clearAt = clock + randInt(30, 60);
+          unit.clearPrompted = false;
+        }
         unit.status = cmd;
-        msg = `${unit.id}: ${cmd} on #${unit.call}.` +
-          (cmd === 'ARD' ? ' Next: TOC to clear.' : ` Next: ${NEXT_STATUS[cmd]}.`);
+        msg = `${unit.id}: ${cmd} on #${unit.call}.`;
       }
     } else if (cmd === 'TOC') {
       // TOC <unit> — transport complete: the call is Done, the unit
@@ -351,9 +408,27 @@
       else if (unit.status !== 'ARD') { ok = false; msg = `${unit.id} is ${unit.status} — TOC follows ARD. Use AVA to free it now instead.`; }
       else {
         const call = calls.find((c) => c.id === unit.call);
-        if (call) call.status = 'Done';
+        if (call) { call.status = 'Done'; call.outcome = 'Transported'; }
         msg = `${unit.id}: transport complete on #${unit.call}, available at post ${unit.post}.`;
         unit.call = null; unit.status = 'AVA';
+        unit.mobileAt = null; unit.arriveAtScene = null; unit.onScene = false; unit.clearAt = null; unit.clearPrompted = false;
+      }
+    } else if (cmd === 'CAN') {
+      // CAN <unit> cc|cx — clear the call without transporting:
+      // cc = call canceled, cx = refused (cx meaning is the
+      // dispatcher's recollection, unconfirmed).
+      const code = (parts[2] || '').toLowerCase();
+      if (!unit) { ok = false; msg = `Unit ${esc(parts[1] || '')} is not in this game.`; }
+      else if (!unit.call) { ok = false; msg = `${unit.id} is not on a call.`; }
+      else if (code !== 'cc' && code !== 'cx') { ok = false; msg = `CAN needs cc (call canceled) or cx (refused), e.g. CAN ${unit.id.replace(/\D/g, '')} cc.`; }
+      else {
+        const call = calls.find((c) => c.id === unit.call);
+        const outcome = code === 'cc' ? 'Canceled' : 'Refused';
+        if (call) { call.status = 'Done'; call.outcome = outcome; }
+        if (code === 'cc') stats.canceled++; else stats.refused++;
+        msg = `${unit.id}: #${unit.call} ${outcome.toLowerCase()} — available at post ${unit.post}.`;
+        unit.call = null; unit.status = 'AVA';
+        unit.mobileAt = null; unit.arriveAtScene = null; unit.onScene = false; unit.clearAt = null; unit.clearPrompted = false;
       }
     } else if (cmd === 'AVA') {
       // AVA <unit> — make the unit available now. If it was on a call,
@@ -366,6 +441,7 @@
           ? `${unit.id}: available at post ${unit.post} — #${prev.id} back to Pending.`
           : `${unit.id}: available at post ${unit.post}.`;
         unit.call = null; unit.status = 'AVA';
+        unit.mobileAt = null; unit.arriveAtScene = null; unit.onScene = false; unit.clearAt = null; unit.clearPrompted = false;
       }
     } else if (cmd === 'BSE') {
       // BSE <unit> — put the unit at base. It stays available for

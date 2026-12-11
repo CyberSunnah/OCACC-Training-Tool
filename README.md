@@ -100,21 +100,26 @@ random intervals, priorities, and places.
 - **Difficulties:** Easy — 8 calls, 45–75s between calls, 6–8 units.
   Medium — 10 calls, 25–45s, 5–6 units. Hard — 12 calls, 10–25s, 4–5
   units, sometimes back to back.
+- **Start:** units begin at their bases in BSE status (at base, still
+  available). Posts are OT + the first three letters of the place:
+  OTKAN, OTBAR, OTORL, OTCEN, OTWST, OTVAN.
 - **Assign:** `NTF <unit> <call>` (numbers only work, e.g. `NTF 4115 801`).
-  Then drive the unit through the call lifecycle, one step at a time:
-  `ENR` (en route) → `ARR` (arrived on scene) → `DPT` (departed scene)
-  → `ARD` (arrived at destination) → `TOC` (transport complete, call
-  done, unit available). A wrong step is an error that names the step
-  the unit actually needs next. `AVA <unit>` frees a unit now (its call
-  goes back to Pending if unfinished). `BSE <unit>` puts an available
-  unit at base — still available for redirect and still counting for
-  coverage at its post. Lifecycle order and the BSE meaning come from
-  the colleague tool's StatusDrill / UnitQueue (reference only): BSE
-  sits with AVA, NTF, ENR, STG, AP, ENP and LA as the statuses most
-  available for redirect.
+  Then the crew radios in: a few seconds after NTF they book mobile
+  (ENR) themselves, and after a travel time they arrive on scene — the
+  dispatcher has to ARR them. The sim never names the next step; the
+  dispatcher has to know the lifecycle order.
+- **Clear or transport:** after ARR and some time on scene the crew is
+  ready to clear — `CAN <unit> cc` (call canceled) or `CAN <unit> cx`
+  (refused; cx meaning is the dispatcher's recollection, unconfirmed)
+  — or transport: `DPT <unit> /civ,,,,2,2` departs to a hospital on a
+  CTAS (hospitals /civ, /gen, /mft, /cheo, /qch; CTAS 1–5), then `ARD`
+  on arrival at the hospital and `TOC` to finish (call done, unit
+  available). `AVA <unit>` frees a unit now (its call goes back to
+  Pending if unfinished). `BSE <unit>` puts an available unit at base —
+  still available for redirect and still counting for coverage.
 - **Coverage:** `ENP <unit> <post>` moves an available unit to a post
-  (KAN, BAR, ORL, CEN, WST, VAN) — a post is covered while an available
-  unit is there or mobile to it. **Clear:** `TOC <unit>`.
+  (OTKAN, OTBAR, OTORL, OTCEN, OTWST, OTVAN) — a post is covered while
+  an available unit is there or mobile to it.
 - **Notify targets** (seconds to notify a crew): Purple 60, Red 120,
   Orange 180, Yellow 240, Green 300. These are training targets, not
   policy. MPDS (Medical Priority Dispatch System) colour priorities have
