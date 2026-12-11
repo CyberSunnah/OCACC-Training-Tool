@@ -174,24 +174,77 @@ th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-
 footer { max-width: 1280px; margin: 0 auto; padding: 8px 16px 24px; color: var(--muted); font-size: 0.82rem; }
 footer a { color: var(--muted); }
 kbd { background: #eef2f5; color: var(--ink); padding: 1px 6px; border-radius: 4px; font-size: 0.8rem; border: 1px solid var(--line); }
-/* --- Dispatch Sim: full-map HUD layout ------------------------------- */
-/* Dark shell, map fills the whole area, every panel floats on top of it
- * and can be dragged by its header (positions are remembered). */
+/* --- Dispatch Sim: queues-up-top layout (Layout C) ------------------- */
+/* Top bar (controls + Log toggle), three PowerLines, queues in a row
+ * across the top, map filling the rest, thin status bar at the bottom.
+ * The Log floats over the map, opened from the top bar. */
 body[data-sim="dispatch"] {
   display: flex; flex-direction: column; height: 100dvh;
-  background: #1a1e24; color: #e1e6ed; overflow: hidden;
+  background: #eef2f5; color: #1a2733; overflow: hidden;
 }
 body[data-sim="dispatch"] .site-header { flex: none; }
-body[data-sim="dispatch"] footer { flex: none; max-width: none; padding: 6px 16px 10px; color: #8b949e; }
-body[data-sim="dispatch"] footer a { color: #8b949e; }
-.sim-hud { position: relative; flex: 1; min-height: 0; max-width: none; margin: 0; padding: 0; }
-.sim-hud .map { position: absolute; inset: 0; height: 100%; border: none; border-radius: 0; }
-.sim-status-chip {
-  position: absolute; top: 12px; left: 12px; z-index: 1001; margin: 0;
-  padding: 6px 10px; border-radius: 8px; font-size: 0.85rem;
-  background: rgba(15, 34, 51, 0.92); color: #dbe7ef;
-  border: 1px solid #373e47; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+.sim-layout-c { display: flex; flex-direction: column; flex: 1; min-height: 0; max-width: none; margin: 0; padding: 0; }
+.sim-controls-bar {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  background: #ffffff; border-bottom: 1px solid #d3dce3; padding: 8px 12px;
 }
+.sim-controls-bar .hint { margin: 0; }
+.sim-controls-group { display: flex; gap: 6px; }
+.sim-controls-group button { margin: 0; }
+.sim-log-toggle { margin-left: auto; }
+.sim-log-toggle[aria-pressed="true"] { background: #1f6feb; border-color: #1f6feb; color: #ffffff; }
+.sim-pl-strip {
+  display: flex; gap: 8px; background: #dbe4ea; padding: 8px 12px;
+  border-bottom: 1px solid #b9c2c9;
+}
+.sim-pl { flex: 1; min-width: 0; }
+.sim-pl label { display: block; font-size: 0.75rem; font-weight: 700; color: #0f2a44; margin-bottom: 2px; }
+.sim-pl .pl-row { display: flex; gap: 6px; }
+.sim-pl input { flex: 1; min-width: 0; }
+.sim-pl-feedback-row {
+  display: flex; align-items: baseline; gap: 12px; justify-content: space-between;
+  background: #ffffff; border-bottom: 1px solid #d3dce3; padding: 4px 12px;
+}
+#sim-pl-feedback { margin: 0; font-size: 0.85rem; }
+#sim-pl-feedback.good { color: #1e7e34; }
+#sim-pl-feedback.bad { color: #b3261e; }
+.sim-pl-feedback-row .ref { margin: 0; }
+.sim-queues { display: flex; gap: 8px; padding: 8px 12px; height: 250px; flex: none; }
+.queue-pane {
+  flex: 1; min-width: 0; display: flex; flex-direction: column;
+  background: #ffffff; border: 1px solid #b9c2c9; border-radius: 8px; overflow: hidden;
+}
+.queue-pane-narrow { flex: 0 0 230px; }
+.queue-pane h2 {
+  background: #0f2a44; color: #ffffff; font-size: 0.85rem; text-transform: uppercase;
+  letter-spacing: 0.6px; margin: 0; padding: 6px 10px; border-bottom: none;
+}
+.queue-pane h3 {
+  font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.6px;
+  color: #1a2733; margin: 0; padding: 6px 10px 2px;
+}
+.queue-pane .hud-scroll { flex: 1; min-height: 0; max-height: none; overflow-y: auto; }
+.queue-pane .hint, .queue-pane ul.plain { padding: 6px 10px; margin: 0; }
+.sim-map-wrap { position: relative; flex: 1; min-height: 0; }
+.sim-map-wrap .map { position: absolute; inset: 0; height: 100%; border: none; border-radius: 0; }
+body[data-sim="dispatch"] footer.sim-statusbar {
+  display: flex; justify-content: space-between; gap: 12px; flex: none;
+  background: #eef2f5; border-top: 1px solid #d3dce3; padding: 4px 12px;
+  font-size: 0.85rem; color: #5c6b7a; max-width: none; margin: 0;
+}
+.sim-statusbar a { color: #5c6b7a; }
+/* Right-click menu on calls in Pending / Assigned. */
+.ctx-menu {
+  position: fixed; z-index: 2000; display: none; min-width: 170px;
+  background: #ffffff; border: 1px solid #b9c2c9; border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25); padding: 4px;
+}
+.ctx-menu.open { display: block; }
+.ctx-menu button {
+  display: block; width: 100%; text-align: left; background: transparent;
+  color: #1a2733; border: none; padding: 6px 10px; margin: 0; font-size: 0.9rem; cursor: pointer;
+}
+.ctx-menu button:hover { background: #eef2f5; }
 .hud-panel {
   position: absolute; z-index: 1002; width: 300px;
   background: #ffffff; border: 1px solid #b9c2c9; border-radius: 12px;
@@ -220,6 +273,13 @@ body[data-sim="dispatch"] footer a { color: #8b949e; }
   font-size: 0.9rem; line-height: 1.4; cursor: pointer;
 }
 .hud-min:hover { background: rgba(255, 255, 255, 0.15); }
+/* Close button next to the minimize toggle (Log panel). */
+.hud-close {
+  background: transparent; color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 4px; padding: 0 8px; margin-right: 6px;
+  font-size: 0.9rem; line-height: 1.4; cursor: pointer;
+}
+.hud-close:hover { background: rgba(255, 255, 255, 0.15); }
 /* Resize grip in the panel's bottom-right corner, drawn with borders
  * (no glyph, so it can't render oddly). */
 .hud-resize {
@@ -233,13 +293,7 @@ body[data-sim="dispatch"] footer a { color: #8b949e; }
   font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.6px;
   color: #1a2733; margin: 12px 0 4px;
 }
-.hud-panel[data-panel="controls"] { top: 56px; left: 12px; }
-.hud-panel[data-panel="units"] { top: 236px; left: 12px; }
-.hud-panel[data-panel="powerline"] { top: 12px; left: 50%; transform: translateX(-50%); width: 480px; }
-.hud-panel[data-panel="pending"] { top: 12px; right: 12px; width: 320px; }
-.hud-panel[data-panel="assigned"] { bottom: 12px; right: 12px; width: 320px; }
-.hud-panel[data-panel="coverage"] { bottom: 12px; left: 12px; }
-.hud-panel[data-panel="log"] { bottom: 12px; left: 324px; width: 380px; }
+.hud-panel[data-panel="log"] { top: 12px; right: 12px; width: 380px; }
 .hud-scroll { max-height: 30vh; overflow-y: auto; }
 /* Queue tables: a header row over each column, with a visible line
  * between columns, like the colleague's CAD tables. Rows are coloured
@@ -281,9 +335,12 @@ body[data-sim="dispatch"] .muted-list { color: #5c6b7a; font-size: 0.85rem; }
 body[data-sim="dispatch"] .log { background: #ffffff; border: 1px solid #d3dce3; height: 130px; color: #1a2733; }
 @media (max-width: 900px) {
   body[data-sim="dispatch"] { height: auto; overflow: visible; }
-  .sim-hud { display: block; overflow-y: visible; }
-  .sim-hud .map { position: relative; height: 45vh; min-height: 320px; }
-  .hud-panel { position: static; width: auto; transform: none !important; margin: 10px 12px; }
+  .sim-layout-c { display: block; }
+  .sim-queues { flex-direction: column; height: auto; }
+  .queue-pane { min-height: 180px; }
+  .queue-pane-narrow { flex: 1; }
+  .sim-map-wrap { min-height: 45vh; }
+  .sim-map-wrap .map { position: relative; height: 45vh; min-height: 320px; }
   .hud-resize { display: none; }
   .hud-scroll { max-height: none; }
 }

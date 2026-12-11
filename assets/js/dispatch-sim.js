@@ -140,15 +140,23 @@
       const age = clock - c.createdAt;
       const target = TARGETS[c.priority];
       const late = age > target;
-      return `<tr class="prow"><td><strong>#${esc(c.id)}</strong></td><td>${priChip(c)}</td>` +
+      return `<tr class="prow" data-call-id="${esc(c.id)}"><td><strong>#${esc(c.id)}</strong></td><td>${priChip(c)}</td>` +
         `<td>${esc(c.address)}<span class="cell-sub">${age}s${late ? ' — LATE' : ` / ${target}s`}</span></td>` +
         `<td>${esc(c.code)}</td></tr>`;
     }).join('') || '<tr><td colspan="4">No pending calls.</td></tr>';
-    $('sim-assigned').innerHTML = assigned.map((c) =>
-      `<tr class="pri-${esc(c.priority)}"><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
-      `<td>${esc(c.address)}${c.destination ? `<span class="cell-sub">→ ${esc(c.destination)}, CTAS ${c.ctas}</span>` : ''}</td>` +
-      `<td>${esc(c.code)}${onScene(c) ? '<span class="cell-sub">On scene — ARR needed</span>' : `<span class="cell-sub">notified in ${c.notifySec}s${c.late ? ' (late)' : ''}</span>`}</td></tr>`
-    ).join('') || '<tr><td colspan="4">No units on calls.</td></tr>';
+    $('sim-assigned').innerHTML = assigned.map((c) => {
+      // A crew on scene shows up here so the dispatcher knows to ARR it;
+      // a crew ready to clear shows the CAN prompt here too, since the
+      // Log may be closed.
+      const unit = c.unit ? units.find((x) => x.id === c.unit) : null;
+      const clearReady = unit && unit.clearPrompted && unit.status === 'ARR';
+      const sub = onScene(c) ? '<span class="cell-sub">On scene — ARR needed</span>'
+        : clearReady ? `<span class="cell-sub">Ready to clear — CAN ${esc(c.unit.replace(/\D/g, ''))} cc / cx</span>`
+        : `<span class="cell-sub">notified in ${c.notifySec}s${c.late ? ' (late)' : ''}</span>`;
+      return `<tr class="pri-${esc(c.priority)}" data-call-id="${esc(c.id)}"><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
+        `<td>${esc(c.address)}${c.destination ? `<span class="cell-sub">→ ${esc(c.destination)}, CTAS ${c.ctas}</span>` : ''}</td>` +
+        `<td>${esc(c.code)}${sub}</td></tr>`;
+    }).join('') || '<tr><td colspan="4">No units on calls.</td></tr>';
     $('sim-done').innerHTML = done.map((c) =>
       `<tr class="done"><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
       `<td>${esc(c.outcome || c.status)}${c.destination ? ` → ${esc(c.destination)}, CTAS ${c.ctas}` : ''}</td></tr>`
@@ -166,7 +174,7 @@
       const ok = units.some((u) => (AVAILABLE.includes(u.status) || u.status === 'MOBILE') && u.post === p.code);
       return `<li><strong>${esc(p.code)}</strong> — ${esc(p.name)} · ${ok ? 'Covered' : 'Uncovered'}</li>`;
     }).join('');
-    $('sim-status').textContent = running
+    $('sim-statusbar').textContent = running
       ? `Running · ${DIFFS[difficulty].label} · Clock ${clock}s · Calls ${callsDropped}/${callsTotal} · Available ${avail}/${units.length} · Coverage ${covered}/${POSTS.length}`
       : 'Ready — pick a difficulty and press Start.';
     renderMapMarkers();
@@ -194,9 +202,11 @@
     callMarkers = calls.filter((c) => c.status === 'Pending').map((c) => {
       const p = priorityOf(c);
       const pos = placeLatLng(c.place);
-      return L.marker(pos, {
+      const m = L.marker(pos, {
         icon: L.divIcon({ className: '', html: `<div class="map-incident" style="background:${p.colour};color:${p.text}">#${esc(c.id)}</div>` })
       }).addTo(map).bindPopup(`<strong>#${esc(c.id)}</strong> · ${esc(p.name)}<br>${esc(c.address)}<br>${esc(c.code)}`);
+      m._simCallId = c.id; // so the right-click Map action can open it
+      return m;
     });
   }
 
@@ -334,8 +344,9 @@
   }
 
   // ---------- PowerLine ----------
-  function handlePowerline() {
-    const input = $('sim-pl-input');
+  // Three PowerLines share one handler; `input` is whichever one the
+  // command was typed in. Feedback goes to the shared line under them.
+  function handlePowerline(input) {
     const feedback = $('sim-pl-feedback');
     const raw = input.value.trim();
     if (!raw) return;
@@ -489,14 +500,13 @@
     renderAll();
   }
 
-  // ---------- draggable, resizable, minimizable HUD panels ----------
-  // Every floating panel moves by its header and resizes from its
-  // bottom-right corner. Each header also has a minimize toggle (–/+)
-  // that collapses the panel to just its bar, so it can be tucked out
-  // of the way (the Log is the usual candidate). Position, size and
-  // collapsed state are saved in localStorage, so the layout stays
-  // where the dispatcher put it.
-  const PANEL_KEY = 'ocacc-sim-panels-v1';
+  // ---------- draggable, resizable, minimizable Log panel ----------
+  // The Log floats over the map: it moves by its header and resizes
+  // from its bottom-right corner. Each header also has a minimize
+  // toggle (–/+) that collapses the panel to just its bar. Position,
+  // size, collapsed and open state are saved in localStorage.
+  // (v2 key: v1 positions were relative to the old full-area HUD.)
+  const PANEL_KEY = 'ocacc-sim-panels-v2';
   function loadPanelState() {
     try { return JSON.parse(localStorage.getItem(PANEL_KEY)) || {}; } catch (e) { return {}; }
   }
@@ -507,6 +517,7 @@
         left: panel.style.left, top: panel.style.top,
         width: panel.style.width, height: panel.style.height,
         minimized: panel.classList.contains('minimized'),
+        open: !panel.classList.contains('hidden'),
       };
       localStorage.setItem(PANEL_KEY, JSON.stringify(saved));
     } catch (e) { /* ignore */ }
@@ -526,6 +537,8 @@
         const btn = p.querySelector('.hud-min');
         if (btn) btn.textContent = '+';
       }
+      // The Log starts closed; only reopen it when it was saved open.
+      if (s.open) p.classList.remove('hidden');
     });
   }
   function initDraggables() {
@@ -549,7 +562,7 @@
       panel.appendChild(grip);
       grip.addEventListener('pointerdown', (e) => {
         if (window.innerWidth < 900) return; // stacked layout: no resizing
-        const container = document.querySelector('.sim-hud');
+        const container = document.querySelector('.sim-map-wrap');
         const crect = container.getBoundingClientRect();
         const prect = panel.getBoundingClientRect();
         const startW = parseInt(panel.style.width, 10) || panel.offsetWidth || prect.width;
@@ -573,7 +586,7 @@
       head.addEventListener('pointerdown', (e) => {
         if (window.innerWidth < 900) return; // stacked layout: no dragging
         if (e.target.closest('.hud-min') || e.target.closest('.hud-resize')) return;
-        const container = document.querySelector('.sim-hud');
+        const container = document.querySelector('.sim-map-wrap');
         const crect = container.getBoundingClientRect();
         const prect = panel.getBoundingClientRect();
         // Pin right/bottom-anchored panels to left/top once, so the
@@ -605,11 +618,27 @@
   }
 
   // ---------- wiring ----------
+  // Three PowerLines, each with its own command history.
+  const PL_INPUTS = ['sim-pl1-input', 'sim-pl2-input', 'sim-pl3-input'];
   function initSim() {
-    attachCommandHistory($('sim-pl-input'), 'ocacc-sim-pl-history');
+    PL_INPUTS.forEach((id, i) => attachCommandHistory($(id), `ocacc-sim-pl${i + 1}-history`));
     initDraggables();
-    // Reset layout: forget saved panel positions, sizes and collapsed
-    // state, and put every panel back to its default spot.
+    // Log open/close: the toggle in the top bar, and the × in the
+    // Log's own header. Open state is remembered with the panel.
+    const logPanel = document.querySelector('[data-panel="log"]');
+    const logToggle = $('sim-log-toggle');
+    const setLogOpen = (open) => {
+      logPanel.classList.toggle('hidden', !open);
+      logToggle.setAttribute('aria-pressed', open ? 'true' : 'false');
+      savePanelState(logPanel);
+    };
+    // Restore left the Log closed unless it was saved open.
+    logToggle.setAttribute('aria-pressed', logPanel.classList.contains('hidden') ? 'false' : 'true');
+    logToggle.onclick = () => setLogOpen(logPanel.classList.contains('hidden'));
+    const logClose = logPanel.querySelector('.hud-close');
+    if (logClose) logClose.onclick = () => setLogOpen(false);
+    // Reset layout: forget the Log panel's saved position, size,
+    // collapsed and open state, and put it back to its default spot.
     $('sim-layout-reset').onclick = () => {
       try { localStorage.removeItem(PANEL_KEY); } catch (e) { /* ignore */ }
       document.querySelectorAll('.hud-panel').forEach((p) => {
@@ -619,6 +648,7 @@
         const btn = p.querySelector('.hud-min');
         if (btn) btn.textContent = '–';
       });
+      setLogOpen(false);
     };
     document.querySelectorAll('[data-diff]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -640,22 +670,75 @@
       logLine($('sim-log'), 'Sim reset.');
       renderAll();
     };
-    $('sim-pl-form').addEventListener('submit', (e) => { e.preventDefault(); handlePowerline(); });
-    // F12 focuses the PowerLine.
+    PL_INPUTS.forEach((id) => {
+      $(id.replace('-input', '-form')).addEventListener('submit', (e) => {
+        e.preventDefault();
+        handlePowerline($(id));
+      });
+    });
+    // F12 focuses PL1, then cycles PL1 → PL2 → PL3 → PL1.
+    let plFocus = 0;
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'F12') return;
       e.preventDefault();
-      $('sim-pl-input').focus();
+      $(PL_INPUTS[plFocus]).focus();
+      plFocus = (plFocus + 1) % PL_INPUTS.length;
     });
+    initCallContextMenu();
     map = createMap('sim-map', S.mapViews.ottawa);
     renderAll();
     logLine($('sim-log'), 'Dispatch Sim ready. Pick a difficulty and press Start.');
+  }
+
+  // ---------- right-click a call → Map ----------
+  // Right-click a row in Pending or Assigned for a small menu with one
+  // action: Map — centres the map on that call and zooms in on it.
+  function initCallContextMenu() {
+    const menu = document.createElement('div');
+    menu.className = 'ctx-menu';
+    menu.id = 'sim-ctx-menu';
+    menu.innerHTML = '<button type="button" data-ctx="map">Map — zoom to call</button>';
+    document.body.appendChild(menu);
+    let ctxCallId = null;
+    const hideMenu = () => { menu.classList.remove('open'); ctxCallId = null; };
+    ['sim-pending', 'sim-assigned'].forEach((id) => {
+      $(id).addEventListener('contextmenu', (e) => {
+        const row = e.target.closest('tr[data-call-id]');
+        if (!row) return;
+        e.preventDefault();
+        ctxCallId = row.dataset.callId;
+        // Keep the menu on screen.
+        menu.style.left = Math.min(e.clientX, window.innerWidth - 190) + 'px';
+        menu.style.top = Math.min(e.clientY, window.innerHeight - 70) + 'px';
+        menu.classList.add('open');
+      });
+    });
+    menu.addEventListener('click', (e) => {
+      if (e.target.dataset.ctx !== 'map' || !ctxCallId) return;
+      const id = ctxCallId;
+      const call = calls.find((c) => c.id === id);
+      hideMenu();
+      if (!call || !map) return;
+      const pos = placeLatLng(call.place);
+      map.setView(pos, Math.max(map.getZoom(), 16));
+      // Ring the spot briefly, and open the call's popup when its
+      // pending marker is still on the map.
+      if (typeof L !== 'undefined') {
+        const ring = L.circleMarker(pos, { radius: 18, color: '#b3261e', weight: 2, fill: false }).addTo(map);
+        setTimeout(() => { try { map.removeLayer(ring); } catch (err) { /* ignore */ } }, 3000);
+      }
+      const marker = callMarkers.find((m) => m._simCallId === id);
+      if (marker) marker.openPopup();
+    });
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) hideMenu(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideMenu(); });
   }
 
   // Test/debug handle: drives the game from jsdom tests without waiting
   // on real timers (dropCall / tick are the same functions the UI uses).
   window.dispatchSim = {
     get state() { return { running, difficulty, clock, units, calls, callsDropped, callsTotal, stats }; },
+    get map() { return map; },
     start: startGame, dropCall, tick, endGame
   };
 
