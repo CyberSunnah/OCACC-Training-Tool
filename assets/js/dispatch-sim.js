@@ -2,9 +2,19 @@
 // A timed assignment-practice game: Start deals a random set of units
 // (some at posts, some mobile to a post), then drops calls at random
 // intervals, random places and random priorities. The dispatcher assigns
-// units with the PowerLine (NTF <unit> <call>), moves spare units to
-// posts to keep coverage (ENP <unit> <post>), and clears units with
-// TOC <unit>. Score = how fast each priority was notified vs its target.
+// units with the PowerLine (NTF <unit> <call>), drives them through the
+// call lifecycle (ENR → ARR → DPT → ARD → TOC → AVA), moves spare units
+// to posts to keep coverage (ENP <unit> <post>), and can put a unit at
+// base (BSE <unit>). Score = how fast each priority was notified vs
+// its target.
+//
+// Lifecycle (from the colleague tool's StatusDrill, reference only):
+// AVA → NTF → ENR → (STG) → ARR → (PTC) → DPT → ARD → TOC → AVA.
+// BSE = at base: the unit is at its base/post and still available for
+// redirect — the colleague tool's UnitQueue groups BSE with AVA, NTF,
+// ENR, STG, AP, ENP and LA as the statuses most available for redirect,
+// vs ARR, PTC, DPT, ARD, TOC, NRP, ERP, ARP. STG and PTC are optional
+// steps and are not commands in this sim.
 //
 // Targets (seconds to notify a crew): Purple 60, Red 120, Orange 180,
 // Yellow 240, Green 300. These are training targets, not policy —
@@ -36,10 +46,15 @@
   // Seconds to notify a crew, by priority (see header note).
   const TARGETS = { Purple: 60, Red: 120, Orange: 180, Yellow: 240, Green: 300 };
   const DIFFS = {
-    easy: { label: 'Easy', units: [6, 8], calls: 8, gap: [45, 75], busy: 60, backToBack: 0 },
-    medium: { label: 'Medium', units: [5, 6], calls: 10, gap: [25, 45], busy: 75, backToBack: 0.15 },
-    hard: { label: 'Hard', units: [4, 5], calls: 12, gap: [10, 25], busy: 90, backToBack: 0.3 }
+    easy: { label: 'Easy', units: [6, 8], calls: 8, gap: [45, 75], backToBack: 0 },
+    medium: { label: 'Medium', units: [5, 6], calls: 10, gap: [25, 45], backToBack: 0.15 },
+    hard: { label: 'Hard', units: [4, 5], calls: 12, gap: [10, 25], backToBack: 0.3 }
   };
+  // Call lifecycle: each status follows the previous one. AVA and BSE
+  // are the available states — a unit in either can be notified (NTF).
+  const NEXT_STATUS = { NTF: 'ENR', ENR: 'ARR', ARR: 'DPT', DPT: 'ARD', ARD: 'TOC' };
+  const AVAILABLE = ['AVA', 'BSE'];
+  const BUSY = ['NTF', 'ENR', 'ARR', 'DPT', 'ARD'];
   const DIFF_NOTES = {
     easy: 'Easy: 8 calls, 45–75s between calls.',
     medium: 'Medium: 10 calls, 25–45s between calls.',
@@ -106,15 +121,15 @@
       '<li>No calls yet.</li>';
     // Coverage: a post is covered if an available unit is there or mobile to it.
     const covered = POSTS.filter((p) => units.some((u) =>
-      (u.status === 'AVA' || u.status === 'MOBILE') && u.post === p.code)).length;
-    const avail = units.filter((u) => u.status === 'AVA').length;
+      (AVAILABLE.includes(u.status) || u.status === 'MOBILE') && u.post === p.code)).length;
+    const avail = units.filter((u) => AVAILABLE.includes(u.status)).length;
     $('sim-coverage').textContent = running
       ? `Coverage: ${covered}/${POSTS.length} posts · ${avail} unit${avail === 1 ? '' : 's'} available` +
         (avail === 0 ? ' · LEVEL ZERO — no units available' : '') +
         ` · Calls: ${callsDropped}/${callsTotal} dropped · Clock: ${clock}s`
       : 'No game running.';
     $('sim-posts').innerHTML = POSTS.map((p) => {
-      const ok = units.some((u) => (u.status === 'AVA' || u.status === 'MOBILE') && u.post === p.code);
+      const ok = units.some((u) => (AVAILABLE.includes(u.status) || u.status === 'MOBILE') && u.post === p.code);
       return `<li><strong>${esc(p.code)}</strong> — ${esc(p.name)} · ${ok ? 'Covered' : 'Uncovered'}</li>`;
     }).join('');
     $('sim-status').textContent = running
@@ -137,7 +152,7 @@
       const base = placeLatLng(POSTS.find((p) => p.code === u.post).place);
       const angle = idx * 2.399963; // golden angle spread, ~1 km
       const pos = [base[0] + Math.sin(angle) * 0.012, base[1] + Math.cos(angle) * 0.018];
-      const dot = u.status === 'AVA' ? '#2e9e5b' : u.status === 'MOBILE' ? '#e8a13a' : '#4a90d9';
+      const dot = AVAILABLE.includes(u.status) ? '#2e9e5b' : u.status === 'MOBILE' ? '#e8a13a' : u.status === 'NTF' || u.status === 'ENR' ? '#e8a13a' : '#4a90d9';
       return L.marker(pos, {
         icon: L.divIcon({ className: '', html: `<div class="map-unit"><span class="dot" style="background:${dot}"></span>▲ ${esc(u.id)} · ${esc(u.status)}</div>` })
       }).addTo(map).bindPopup(`<strong>Unit ${esc(u.id)}</strong><br>Status: ${esc(u.status)}<br>Post: ${esc(u.post)}`);
@@ -189,7 +204,7 @@
       const mobile = Math.random() < 0.3;
       return {
         id: `${idx % 2 === 0 ? 'PTU' : 'ATU'}-${num}`, status: mobile ? 'MOBILE' : 'AVA',
-        post: post.code, call: null, arriveAt: mobile ? randInt(15, 30) : null, busyUntil: null
+        post: post.code, call: null, arriveAt: mobile ? randInt(15, 30) : null
       };
     });
     calls = []; nextCallId = 801; callsDropped = 0; callsTotal = d.calls;
@@ -215,19 +230,12 @@
         u.status = 'AVA'; u.arriveAt = null;
         logLine($('sim-log'), `${u.id} arrived at post ${u.post}.`);
       }
-      // Busy units finish the call and return to their post.
-      if (u.busyUntil !== null && clock >= u.busyUntil) {
-        const call = calls.find((c) => c.id === u.call);
-        if (call) call.status = 'Done';
-        logLine($('sim-log'), `${u.id} cleared from #${u.call}, back at post ${u.post}.`);
-        u.call = null; u.busyUntil = null; u.status = 'AVA';
-      }
     });
     // Coverage + level-zero sampling, once a second.
     const covered = POSTS.filter((p) => units.some((u) =>
-      (u.status === 'AVA' || u.status === 'MOBILE') && u.post === p.code)).length;
+      (AVAILABLE.includes(u.status) || u.status === 'MOBILE') && u.post === p.code)).length;
     stats.coverageSamples.push(covered / POSTS.length);
-    if (units.filter((u) => u.status === 'AVA').length === 0) stats.levelZeroSec++;
+    if (units.filter((u) => AVAILABLE.includes(u.status)).length === 0) stats.levelZeroSec++;
     // Drop scheduled calls.
     if (extraCallAt !== null && clock >= extraCallAt && callsDropped < callsTotal) {
       extraCallAt = null;
@@ -237,10 +245,11 @@
     }
     renderAll();
     // Game ends when every call has dropped, none is pending, and no
-    // unit is still busy on a call.
+    // unit is still working a call — the dispatcher drives each unit
+    // through its lifecycle, so a forgotten unit holds the game open.
     if (callsDropped >= callsTotal &&
         !calls.some((c) => c.status === 'Pending') &&
-        !units.some((u) => u.busyUntil !== null)) {
+        !units.some((u) => u.call !== null)) {
       endGame(false);
     }
   }
@@ -289,21 +298,21 @@
       const post = POSTS.find((p) => p.code === (parts[2] || '').toUpperCase());
       if (!unit) { ok = false; msg = `Unit ${esc(parts[1] || '')} is not in this game.`; }
       else if (!post) { ok = false; msg = `Post ${esc(parts[2] || '')} not found. Posts: ${POSTS.map((p) => p.code).join(', ')}.`; }
-      else if (unit.status !== 'AVA') { ok = false; msg = `${unit.id} is ${unit.status} — only available units can move posts.`; }
+      else if (!AVAILABLE.includes(unit.status)) { ok = false; msg = `${unit.id} is ${unit.status} — only available units can move posts.`; }
       else {
         unit.post = post.code; unit.status = 'MOBILE'; unit.arriveAt = clock + 20;
         msg = `${unit.id} mobile to post ${post.code} (${post.name}), arriving in ~20s.`;
       }
-    } else if (['NTF', 'ENR', 'ARR', 'DPT'].includes(cmd)) {
+    } else if (cmd === 'NTF') {
       // NTF <unit> <call> — notify the crew. Records the notify time.
+      // An AVA or BSE unit can be notified; a unit already on a call
+      // is reassigned and its old call goes back to Pending.
       const call = calls.find((c) => c.id === (parts[2] || ''));
       if (!unit) { ok = false; msg = `Unit ${esc(parts[1] || '')} is not in this game.`; }
       else if (!call) { ok = false; msg = `Call #${esc(parts[2] || '')} is not in this game.`; }
       else if (call.status !== 'Pending') { ok = false; msg = `#${call.id} is already ${call.status}.`; }
-      else if (unit.status !== 'AVA') { ok = false; msg = `${unit.id} is ${unit.status} — pick an available unit.`; }
+      else if (!AVAILABLE.includes(unit.status)) { ok = false; msg = `${unit.id} is ${unit.status} — pick an available unit.`; }
       else {
-        // Reassignment: if the unit was on another call, that call
-        // goes back to Pending (same rule as the Alpha CAD).
         if (unit.call) {
           const prev = calls.find((c) => c.id === unit.call);
           if (prev) prev.status = 'Pending';
@@ -313,22 +322,63 @@
         call.status = 'Assigned'; call.unit = unit.id; call.notifySec = notifySec;
         call.late = notifySec > target;
         unit.status = 'NTF'; unit.call = call.id;
-        unit.busyUntil = clock + DIFFS[difficulty].busy;
         stats.notified.push(notifySec);
         if (call.late) stats.late++; else stats.onTime++;
         msg = `${unit.id} notified for #${call.id} (${call.priority}) in ${notifySec}s` +
           (call.late ? ` — LATE (target ${target}s)` : ` — on target (${target}s)`);
       }
+    } else if (['ENR', 'ARR', 'DPT', 'ARD'].includes(cmd)) {
+      // Lifecycle steps, in order: NTF → ENR → ARR → DPT → ARD → TOC.
+      // Each command moves the unit one step; the wrong step is an
+      // error that names the step the unit actually needs next.
+      if (!unit) { ok = false; msg = `Unit ${esc(parts[1] || '')} is not in this game.`; }
+      else if (!unit.call) { ok = false; msg = `${unit.id} is not on a call — NTF it on a call first.`; }
+      else if (NEXT_STATUS[unit.status] !== cmd) {
+        ok = false;
+        msg = unit.status === 'TOC' || unit.status === 'AVA' || unit.status === 'BSE'
+          ? `${unit.id} is ${unit.status} — it has no next lifecycle step.`
+          : `${unit.id} is ${unit.status} — next step is ${NEXT_STATUS[unit.status]}.`;
+      } else {
+        unit.status = cmd;
+        msg = `${unit.id}: ${cmd} on #${unit.call}.` +
+          (cmd === 'ARD' ? ' Next: TOC to clear.' : ` Next: ${NEXT_STATUS[cmd]}.`);
+      }
     } else if (cmd === 'TOC') {
+      // TOC <unit> — transport complete: the call is Done, the unit
+      // is available again at its post. Follows ARD.
+      if (!unit) { ok = false; msg = `Unit ${esc(parts[1] || '')} is not in this game.`; }
+      else if (!unit.call) { ok = false; msg = `${unit.id} is not on a call.`; }
+      else if (unit.status !== 'ARD') { ok = false; msg = `${unit.id} is ${unit.status} — TOC follows ARD. Use AVA to free it now instead.`; }
+      else {
+        const call = calls.find((c) => c.id === unit.call);
+        if (call) call.status = 'Done';
+        msg = `${unit.id}: transport complete on #${unit.call}, available at post ${unit.post}.`;
+        unit.call = null; unit.status = 'AVA';
+      }
+    } else if (cmd === 'AVA') {
+      // AVA <unit> — make the unit available now. If it was on a call,
+      // the call goes back to Pending (it was not finished).
       if (!unit) { ok = false; msg = `Unit ${esc(parts[1] || '')} is not in this game.`; }
       else {
         const prev = unit.call ? calls.find((c) => c.id === unit.call) : null;
         if (prev && prev.status === 'Assigned') prev.status = 'Pending';
-        unit.call = null; unit.busyUntil = null; unit.status = 'AVA';
-        msg = `${unit.id}: cleared, available at post ${unit.post}.`;
+        msg = prev
+          ? `${unit.id}: available at post ${unit.post} — #${prev.id} back to Pending.`
+          : `${unit.id}: available at post ${unit.post}.`;
+        unit.call = null; unit.status = 'AVA';
+      }
+    } else if (cmd === 'BSE') {
+      // BSE <unit> — put the unit at base. It stays available for
+      // redirect and still counts for coverage at its post.
+      if (!unit) { ok = false; msg = `Unit ${esc(parts[1] || '')} is not in this game.`; }
+      else if (unit.call) { ok = false; msg = `${unit.id} is on #${unit.call} — finish or clear it first.`; }
+      else if (!AVAILABLE.includes(unit.status) && unit.status !== 'MOBILE') { ok = false; msg = `${unit.id} is ${unit.status} — BSE is for available units.`; }
+      else {
+        unit.status = 'BSE'; unit.arriveAt = null;
+        msg = `${unit.id}: at base (${unit.post}), still available.`;
       }
     } else {
-      ok = false; msg = `Unknown command “${esc(cmd)}”. Use NTF <unit> <call>, ENP <unit> <post>, TOC <unit>.`;
+      ok = false; msg = `Unknown command “${esc(cmd)}”. Use NTF <unit> <call>, ENR / ARR / DPT / ARD / TOC / AVA / BSE <unit>, ENP <unit> <post>.`;
     }
     if (ok) logLine($('sim-log'), `${raw} — ${msg.replace(/<[^>]+>/g, '')}`);
     feedback.textContent = msg;
