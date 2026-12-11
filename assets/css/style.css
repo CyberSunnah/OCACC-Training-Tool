@@ -122,6 +122,24 @@ th { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-
 .table-wrap { overflow-x: auto; }
 .map { height: 420px; width: 100%; border-radius: 6px; border: 1px solid var(--line); }
 .map.small { height: 320px; }
+/* CAD map markers — centred on their point (translate -50%,-50%), so a
+ * unit and an incident at the same place never sit exactly on top of
+ * each other, and labels are never clipped by the marker edge. */
+.map-unit, .map-incident {
+  transform: translate(-50%, -50%); white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45); border: 2px solid #fff;
+}
+.map-unit {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: #0f2a44; color: #fff; border-radius: 999px;
+  padding: 3px 8px; font-size: 12px; font-weight: 700; line-height: 1.2;
+}
+.map-unit .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.map-incident {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #b3261e; color: #fff; border-radius: 50%;
+  width: 30px; height: 30px; font-size: 11px; font-weight: 700;
+}
 .log {
   background: var(--navy); color: #cfe3ef; font-family: ui-monospace, Consolas, monospace;
   font-size: 0.82rem; border-radius: 6px; padding: 10px; height: 160px;

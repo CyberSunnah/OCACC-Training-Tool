@@ -64,19 +64,31 @@
       if (!map) return;
       unitMarkers.forEach((m) => map.removeLayer(m));
       incidentMarkers.forEach((m) => map.removeLayer(m));
-      unitMarkers = units.map((u) => {
-        // Unit position: approximate, from its location text if it names
-        // a geo place, else Ottawa centre. Popup says so.
+      // Status colours for the unit dot: available / on a call / on scene.
+      const statusColour = { AVA: '#2e9e5b', NTF: '#e8a13a', ENR: '#e8a13a', STG: '#e8a13a', ARR: '#4a90d9', PTC: '#4a90d9', DPT: '#4a90d9', ARD: '#4a90d9', TOC: '#2e9e5b' };
+      unitMarkers = units.map((u, idx) => {
+        // Unit position: its location text if it names a geo place,
+        // else Ottawa centre — then spread outwards from that centre.
+        // Units and incidents share the same place centres (e.g. Kanata
+        // for both A-4115 and #701), so without this offset they stack
+        // exactly on top of each other and the unit label is hidden
+        // behind the incident circle. Golden-angle spread (~1 km)
+        // keeps every unit readable and near its real place.
         const hit = GEO.find((e) => u.location.toLowerCase().includes(e.name.toLowerCase()));
-        const pos = hit ? [hit.lat, hit.lng] : [45.42, -75.69];
+        const base = hit ? [hit.lat, hit.lng] : [45.42, -75.69];
+        const angle = idx * 2.399963; // golden angle, radians
+        const pos = [base[0] + Math.sin(angle) * 0.012, base[1] + Math.cos(angle) * 0.018];
+        const dot = statusColour[u.status] || '#2e9e5b';
         return L.marker(pos, {
-          icon: L.divIcon({ className: '', html: `<div style="background:#0b5fa5;color:#fff;border-radius:4px;padding:2px 6px;font-weight:700;font-size:12px;">▲ ${esc(u.id)}</div>` })
+          icon: L.divIcon({ className: '', html: `<div class="map-unit"><span class="dot" style="background:${dot}"></span>▲ ${esc(u.id)} · ${esc(u.status)}</div>` })
         }).addTo(map).bindPopup(`<strong>Unit ${esc(u.id)}</strong><br>Status: ${esc(u.status)}<br>${esc(u.location)}`);
       });
       incidentMarkers = incidents.filter((i) => i.status === 'Pending').map((i) => {
+        // Incidents stay exactly on their place centre; units are the
+        // ones offset, so the red circle never covers a unit label.
         const pos = incidentLatLng(i);
         return L.marker(pos, {
-          icon: L.divIcon({ className: '', html: `<div style="background:#b3261e;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;">#${esc(i.id)}</div>` })
+          icon: L.divIcon({ className: '', html: `<div class="map-incident">#${esc(i.id)}</div>` })
         }).addTo(map).bindPopup(`<strong>#${esc(i.id)}</strong><br>${esc(i.address)}<br>${esc(i.code)}`);
       });
     }
