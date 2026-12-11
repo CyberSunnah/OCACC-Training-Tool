@@ -100,8 +100,12 @@ priorities, and places.
 - **Layout:** full-map HUD — the map fills the whole area and every
   panel floats on top of it: Controls, PowerLine (top centre), Units,
   Pending, Assigned, Coverage, Log. Drag any panel by its header to
-  move it; positions are remembered. Narrow screens stack the panels
-  under a 45vh map instead.
+  move it; drag its bottom-right corner to resize it; the – button in
+  a panel's header collapses it to just the bar (handy for the Log).
+  Position, size and collapsed state are remembered. Panels use the
+  colleague-style look: dark navy headers, slate unit rows, bright
+  green pending rows, assigned rows coloured by priority. Narrow
+  screens stack the panels under a 45vh map instead.
 - **Difficulties:** Easy — 8 calls, 45–75s between calls, 6–8 units.
   Medium — 10 calls, 25–45s, 5–6 units. Hard — 12 calls, 10–25s, 4–5
   units, sometimes back to back.
