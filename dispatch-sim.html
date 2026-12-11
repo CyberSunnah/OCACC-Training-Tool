@@ -65,9 +65,9 @@
 
     <section class="hud-panel" data-panel="units" aria-label="Units queue">
       <div class="hud-head"><h2>Units</h2><span class="hud-grip" title="Drag to move">≡</span></div>
-      <div class="table-wrap hud-scroll">
-        <table>
-          <thead><tr><th>Unit</th><th>Status</th><th>Call</th><th>Post</th></tr></thead>
+      <div class="hud-scroll">
+        <table class="queue-table">
+          <thead><tr><th>Unit</th><th>Status</th><th>Location</th></tr></thead>
           <tbody id="sim-units"></tbody>
         </table>
       </div>
@@ -75,14 +75,29 @@
 
     <section class="hud-panel" data-panel="pending" aria-label="Pending queue">
       <div class="hud-head"><h2>Pending</h2><span class="hud-grip" title="Drag to move">≡</span></div>
-      <ul id="sim-pending" class="plain hud-scroll"></ul>
+      <div class="hud-scroll">
+        <table class="queue-table">
+          <thead><tr><th>#</th><th>Priority</th><th>Address</th><th>Problem</th></tr></thead>
+          <tbody id="sim-pending"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="hud-panel" data-panel="assigned" aria-label="Assigned queue">
       <div class="hud-head"><h2>Assigned</h2><span class="hud-grip" title="Drag to move">≡</span></div>
-      <ul id="sim-assigned" class="plain hud-scroll"></ul>
+      <div class="hud-scroll">
+        <table class="queue-table">
+          <thead><tr><th>#</th><th>Unit</th><th>Address</th><th>Problem</th></tr></thead>
+          <tbody id="sim-assigned"></tbody>
+        </table>
+      </div>
       <h3>Completed</h3>
-      <ul id="sim-done" class="plain muted-list hud-scroll"></ul>
+      <div class="hud-scroll">
+        <table class="queue-table">
+          <thead><tr><th>#</th><th>Unit</th><th>Result</th></tr></thead>
+          <tbody id="sim-done"></tbody>
+        </table>
+      </div>
     </section>
 
     <section class="hud-panel" data-panel="coverage" aria-label="Coverage">

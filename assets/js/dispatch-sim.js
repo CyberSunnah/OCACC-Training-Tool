@@ -108,26 +108,45 @@
   }
 
   // ---------- rendering ----------
+  // Queues are real tables with a header row over each column, like
+  // the colleague's CAD: Unit | Status | Location, and the same
+  // columned style for Pending and Assigned incidents.
+  function unitLocation(u) {
+    // On a call: the incident's address. Otherwise: the unit's post.
+    if (u.call) {
+      const c = calls.find((x) => x.id === u.call);
+      if (c) return c.address;
+    }
+    const post = POSTS.find((p) => p.code === u.post);
+    return post ? post.name : u.post;
+  }
   function renderAll() {
     $('sim-units').innerHTML = units.map((u) =>
       `<tr><td><strong>${esc(u.id)}</strong></td><td>${esc(u.status)}</td>` +
-      `<td>${esc(u.call ? `#${u.call}` : '—')}</td><td>${esc(u.post)}</td></tr>`).join('') || '<tr><td colspan="4">No units yet — press Start.</td></tr>';
+      `<td>${esc(unitLocation(u))}</td></tr>`).join('') || '<tr><td colspan="3">No units yet — press Start.</td></tr>';
     const pending = calls.filter((c) => c.status === 'Pending').sort(byPriority);
     const assigned = calls.filter((c) => c.status === 'Assigned');
     const done = calls.filter((c) => c.status === 'Done');
-    const callLine = (c) => {
+    // A crew on scene shows up so the dispatcher knows to ARR it.
+    const onScene = (c) => c.status === 'Assigned' && c.unit &&
+      (() => { const u = units.find((x) => x.id === c.unit); return u && u.onScene && u.status === 'ENR'; })();
+    $('sim-pending').innerHTML = pending.map((c) => {
       const age = clock - c.createdAt;
       const target = TARGETS[c.priority];
-      const late = c.status === 'Pending' && age > target;
-      // A crew on scene shows up here so the dispatcher knows to ARR it.
-      const onScene = c.status === 'Assigned' && c.unit &&
-        (() => { const u = units.find((x) => x.id === c.unit); return u && u.onScene && u.status === 'ENR'; })();
-      return `<li>${priChip(c)} <strong>#${esc(c.id)}</strong> — ${esc(c.address)} · ${esc(c.code)} · ` +
-        `${c.status === 'Pending' ? `${age}s${late ? ' — LATE' : ` / ${target}s`}` : `${esc(c.status)} · notified in ${c.notifySec}s${c.late ? ' (late)' : ''}${c.destination ? ` → ${esc(c.destination)}, CTAS ${c.ctas}` : ''}${c.outcome ? ` · ${esc(c.outcome)}` : ''}${onScene ? ' · On scene — ARR needed' : ''}`}</li>`;
-    };
-    $('sim-pending').innerHTML = pending.map(callLine).join('') || '<li>No pending calls.</li>';
-    $('sim-assigned').innerHTML = assigned.map(callLine).join('') || '<li>No units on calls.</li>';
-    $('sim-done').innerHTML = done.map(callLine).join('') || '<li>Nothing completed yet.</li>';
+      const late = age > target;
+      return `<tr><td><strong>#${esc(c.id)}</strong></td><td>${priChip(c)}</td>` +
+        `<td>${esc(c.address)}<span class="cell-sub">${age}s${late ? ' — LATE' : ` / ${target}s`}</span></td>` +
+        `<td>${esc(c.code)}</td></tr>`;
+    }).join('') || '<tr><td colspan="4">No pending calls.</td></tr>';
+    $('sim-assigned').innerHTML = assigned.map((c) =>
+      `<tr><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
+      `<td>${esc(c.address)}${c.destination ? `<span class="cell-sub">→ ${esc(c.destination)}, CTAS ${c.ctas}</span>` : ''}</td>` +
+      `<td>${esc(c.code)}${onScene(c) ? '<span class="cell-sub">On scene — ARR needed</span>' : `<span class="cell-sub">notified in ${c.notifySec}s${c.late ? ' (late)' : ''}</span>`}</td></tr>`
+    ).join('') || '<tr><td colspan="4">No units on calls.</td></tr>';
+    $('sim-done').innerHTML = done.map((c) =>
+      `<tr><td><strong>#${esc(c.id)}</strong></td><td>${esc(c.unit || '—')}</td>` +
+      `<td>${esc(c.outcome || c.status)}${c.destination ? ` → ${esc(c.destination)}, CTAS ${c.ctas}` : ''}</td></tr>`
+    ).join('') || '<tr><td colspan="3">Nothing completed yet.</td></tr>';
     // Coverage: a post is covered if an available unit is there or mobile to it.
     const covered = POSTS.filter((p) => units.some((u) =>
       (AVAILABLE.includes(u.status) || u.status === 'MOBILE') && u.post === p.code)).length;
